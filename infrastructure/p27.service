@@ -1,0 +1,33 @@
+# systemd unit for Perceptron'27 Treasure Hunt API (VPS deployment).
+# Install: sudo cp infrastructure/p27.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now p27
+[Unit]
+Description=Perceptron'27 Treasure Hunt Platform API
+After=network.target postgresql.service
+Requires=network.target
+
+[Service]
+Type=simple
+User=p27
+Group=p27
+WorkingDirectory=/opt/p27/Perceptron27_Treasure_Hunt_Platform/backend
+EnvironmentFile=/opt/p27/Perceptron27_Treasure_Hunt_Platform/backend/.env
+ExecStart=/opt/p27/Perceptron27_Treasure_Hunt_Platform/backend/.venv/bin/python \
+    -m uvicorn app.main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 1 \
+    --log-level info \
+    --access-log
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/p27
+
+[Install]
+WantedBy=multi-user.target

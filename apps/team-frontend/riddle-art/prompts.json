@@ -1,0 +1,13 @@
+{
+  "mode": "Built-in image_gen, five new images",
+  "processing": "Source PNGs resized proportionally to 1200 x 400 and encoded as JPEG at quality 82 using sips.",
+  "prompt_construction": "Each exact prompt is common_prompt + 'Primary subject: ' + subject.",
+  "common_prompt": "Use case: stylized-concept. Asset type: a cinematic horizontal riddle-card banner for a futuristic university treasure-hunt game. Render a polished atmospheric 3D concept illustration, not a UI mockup, dark midnight navy and near-black background, luminous cyan/teal outlines, restrained small amber accents, brushed obsidian metal and holographic glass, fine particles, dramatic premium lighting. Wide 3:1 landscape composition, one strong centered subject entirely visible within the middle 60 percent, dark uncluttered margins. Must remain recognizable when displayed 360 pixels wide and 130 pixels tall. No text, letters, numbers, readable markings, watermark, logos, campus architecture, buildings, landscapes, ponds, trees, landmarks, maps or real location clues. ",
+  "images": [
+    {"file": "riddle-01-compass.jpg", "subject": "A suspended futuristic cipher compass made of nested luminous rings and a faceted glowing central crystal, representing the start of an intellectual treasure hunt. No cardinal letters or navigation map."},
+    {"file": "riddle-02-key.jpg", "subject": "A mysterious holographic key formed of cyan light, floating horizontally within an open broken circular cipher ring, suggesting decoding the next challenge."},
+    {"file": "riddle-03-fractal.jpg", "subject": "An intricate floating geometric puzzle, a faceted obsidian polyhedron with cyan illuminated seams and several interlocking orbiting pieces, suggesting reasoning and discovery."},
+    {"file": "riddle-04-signal.jpg", "subject": "A concentrated luminous cyan energy orb encircled by three delicate interlocking orbital rings, with short amber signal trails, suggesting connection and solving a hidden signal."},
+    {"file": "riddle-05-vault.jpg", "subject": "A futuristic treasure capsule, a small hovering black-metal hexagonal vault opening slightly to reveal brilliant cyan and restrained warm golden light, suggesting the final reward."}
+  ]
+}

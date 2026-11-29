@@ -1,0 +1,25 @@
+# Caddyfile for Perceptron'27 on a single VPS.
+# Caddy auto-provisions HTTPS via Let's Encrypt.
+# Replace example.com with your actual domain.
+# Deploy: sudo caddy run --config infrastructure/Caddyfile
+
+p27.example.com {
+	reverse_proxy 127.0.0.1:8000
+
+	# Security headers
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' wss:; media-src 'self' blob:;"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/p27-access.log {
+			roll_size 100mb
+			roll_keep 5
+		}
+	}
+}

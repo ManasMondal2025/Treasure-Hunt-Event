@@ -1,0 +1,2926 @@
+<!DOCTYPE html><html class="h-full bg-[#020B12] text-[#E8FCFF]" lang="en" style=""><head></head><body class="h-full w-full overflow-hidden font-tech antialiased select-none flex flex-col bg-[#020B12] text-[#E8FCFF]"><svg aria-hidden="true" class="inline-defs-container" style="position:absolute;width:0;height:0;overflow:hidden"></svg>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>PERCEPTRON'27 // MISSION CONTROL</title>
+<link rel="stylesheet" href="/organizer-static/hud.css">
+<!-- Google Fonts for Tactical Cyberpunk UI -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@300;400;500;700&amp;family=Orbitron:wght@500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+  .campus-map-mode {
+    border: 1px solid #346374;
+    color: #b6dce5;
+    font: 600 11px "JetBrains Mono", monospace;
+    padding: .35rem .65rem;
+  }
+  .campus-map-mode[aria-pressed="true"] {
+    border-color: #00e5ff;
+    background: #123742;
+    color: #fff;
+  }
+  .campus-map-mode:focus-visible, .team-marker-pin:focus-visible {
+    outline: 2px solid #ffc44d;
+    outline-offset: 2px;
+  }
+  .team-marker-pin[data-location-status="stale"] { opacity: .72; }
+</style>
+<!-- BEGIN: Custom HUD & Cyberpunk Styles -->
+<style data-purpose="hud-geometry">
+    /* Chamfered corner clip paths */
+    .hud-box {
+      clip-path: polygon(
+        0 10px, 10px 0,
+        calc(100% - 10px) 0, 100% 10px,
+        100% calc(100% - 10px), calc(100% - 10px) 100%,
+        10px 100%, 0 calc(100% - 10px)
+      );
+    }
+    .hud-box-large {
+      clip-path: polygon(
+        0 16px, 16px 0,
+        calc(100% - 16px) 0, 100% 16px,
+        100% calc(100% - 16px), calc(100% - 16px) 100%,
+        16px 100%, 0 calc(100% - 16px)
+      );
+    }
+    .hud-bracket {
+      position: relative;
+    }
+    .hud-bracket::before, .hud-bracket::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+    }
+    .hud-bracket::before {
+      top: -1px; left: -1px;
+      border-top: 2px solid #00E5FF;
+      border-left: 2px solid #00E5FF;
+    }
+    .hud-bracket::after {
+      bottom: -1px; right: -1px;
+      border-bottom: 2px solid #00E5FF;
+      border-right: 2px solid #00E5FF;
+    }
+  </style>
+<style data-purpose="hud-effects">
+    /* Scanline pattern and glow utilities */
+    .scanlines {
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 229, 255, 0.025) 50%
+      ), linear-gradient(
+        90deg,
+        rgba(255, 0, 0, 0.02),
+        rgba(0, 255, 0, 0.01),
+        rgba(0, 0, 255, 0.02)
+      );
+      background-size: 100% 4px, 6px 100%;
+    }
+    .glow-cyan {
+      box-shadow: 0 0 15px rgba(0, 229, 255, 0.25), inset 0 0 10px rgba(0, 229, 255, 0.1);
+    }
+    .glow-cyan-lg {
+      box-shadow: 0 0 25px rgba(0, 229, 255, 0.4), inset 0 0 15px rgba(0, 229, 255, 0.15);
+    }
+    .glow-amber {
+      box-shadow: 0 0 15px rgba(255, 196, 77, 0.3), inset 0 0 10px rgba(255, 196, 77, 0.1);
+    }
+    .text-glow-cyan {
+      text-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+    }
+    .text-glow-amber {
+      text-shadow: 0 0 8px rgba(255, 196, 77, 0.6);
+    }
+    /* Animated dashed route line */
+    @keyframes dashMove {
+      to {
+        stroke-dashoffset: -40;
+      }
+    }
+    .route-animated {
+      stroke-dasharray: 6, 6;
+      animation: dashMove 2.5s linear infinite;
+    }
+    /* Pulse badge */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.1); }
+    }
+    .pulse-dot {
+      animation: pulseGlow 1.8s ease-in-out infinite;
+    }
+  </style>
+<style data-purpose="scrollbar-styling">
+    /* Tech scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #041019;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #00AFC7;
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00E5FF;
+    }
+  </style>
+<!-- END: Custom HUD & Cyberpunk Styles -->
+<link rel="stylesheet" href="/organizer-static/readability.css">
+<!-- BEGIN: Top Navigation Header -->
+<header class="h-16 border-b border-hud-borderCyan bg-[#041019]/90 backdrop-blur-md px-5 flex items-center justify-between z-30 shrink-0" data-purpose="mission-control-header">
+<!-- Left: Logo & Event Title -->
+<div class="flex items-center">
+<div>
+<div class="flex items-center">
+  <img src="./Perceptron_logo_27.png" alt="PERCEPTRON'27" class="h-14 w-auto object-contain" onerror="if(!this.dataset.retried){this.dataset.retried=1;this.src='../Perceptron_logo_27.png';}">
+</div>
+<div class="text-[13px] font-mono tracking-widest text-hud-muted -mt-2.5 leading-tight">TREASURE HUNT OPERATIONS</div>
+</div>
+</div>
+<!-- Center: Tactical Designation -->
+<div class="hidden md:flex flex-col items-center">
+<div class="text-sm font-display tracking-[0.25em] text-hud-brightCyan font-bold flex items-center gap-2">
+<span class="text-hud-cyan/40 font-mono">//</span> MISSION CONTROL <span class="text-hud-cyan/40 font-mono">//</span>
+</div>
+<div class="text-[10px] font-mono tracking-[0.3em] text-hud-muted">REAL-TIME OPERATIONS HUD</div>
+</div>
+<!-- Right: Status Indicators, Live Timer & Organizers -->
+<div class="flex items-center gap-4">
+<!-- Live Badge -->
+<div class="flex items-center gap-2 px-3 py-1 bg-hud-panel border border-hud-green/50 hud-box">
+<span class="w-2.5 h-2.5 rounded-full bg-hud-green pulse-dot shadow-[0_0_8px_#00F5A0]"></span>
+<span class="text-xs font-mono font-bold tracking-wider text-hud-green">EVENT LIVE</span>
+</div>
+<!-- Live Count-Up / Remaining Timer -->
+<div class="px-3.5 py-1 bg-hud-panel border border-hud-borderCyan text-right hud-box">
+<div class="text-sm font-mono font-bold tracking-wider text-hud-brightCyan text-glow-cyan" id="header-remaining-timer">00:16:45</div>
+<div class="text-[9px] font-mono tracking-wider text-hud-muted uppercase">REMAINING</div>
+</div>
+<!-- Quick Alert Button -->
+<button class="w-9 h-9 border border-hud-borderCyan bg-hud-panel hover:bg-hud-cyan/15 transition flex items-center justify-center text-hud-cyan relative" onclick="triggerBroadcastModal()" title="Notifications">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+<path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+</svg>
+<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-hud-amber"></span>
+</button>
+<!-- Organizer Badge -->
+<div class="w-9 h-9 bg-hud-cyan/10 border border-hud-cyan flex items-center justify-center text-hud-brightCyan font-display font-bold text-xs" title="Mission Commander">
+        MC
+      </div>
+</div>
+</header>
+<!-- END: Top Navigation Header -->
+<!-- BEGIN: Main Viewport Layout -->
+<div class="flex-1 flex overflow-hidden">
+<!-- BEGIN: Left Navigation Sidebar -->
+<aside class="w-60 bg-[#041019] border-r border-hud-borderCyan flex flex-col justify-between shrink-0" data-purpose="hud-sidebar">
+<nav class="p-3 space-y-1">
+<!-- Sidebar Navigation Buttons with Dynamic Switch -->
+<button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-bold tracking-wider text-hud-brightCyan bg-hud-cyan/15 border-l-4 border-hud-cyan glow-cyan transition" id="nav-overview" onclick="switchTab('overview')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="12 2 2 7 2 17 12 22 22 17 22 7 12 2"></polygon></svg>
+          Overview
+        </button>
+<button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-semibold tracking-wider text-hud-muted hover:text-hud-brightCyan hover:bg-hud-cyan/5 border-l-4 border-transparent transition" id="nav-teams" onclick="switchTab('teams')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          Teams
+        </button>
+<button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-semibold tracking-wider text-hud-muted hover:text-hud-brightCyan hover:bg-hud-cyan/5 border-l-4 border-transparent transition" id="nav-riddles" onclick="switchTab('riddles')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12.01" y1="17" y2="17"></line></svg>
+          Riddles
+        </button>
+<button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-semibold tracking-wider text-hud-muted hover:text-hud-brightCyan hover:bg-hud-cyan/5 border-l-4 border-transparent transition" id="nav-checkpoints" onclick="switchTab('checkpoints')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          Checkpoints
+        </button>
+<button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-semibold tracking-wider text-hud-muted hover:text-hud-brightCyan hover:bg-hud-cyan/5 border-l-4 border-transparent transition" id="nav-leaderboard" onclick="switchTab('leaderboard')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+          Leaderboard
+        </button>
+<button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-semibold tracking-wider text-hud-muted hover:text-hud-brightCyan hover:bg-hud-cyan/5 border-l-4 border-transparent transition" id="nav-audit" onclick="switchTab('audit')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          Audit logs
+        </button>
+<button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-semibold tracking-wider text-hud-muted hover:text-hud-brightCyan hover:bg-hud-cyan/5 border-l-4 border-transparent transition" id="nav-settings" onclick="switchTab('settings')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          Event settings
+        </button>
+</nav>
+<!-- Bottom Sidebar Temple Wireframe Artwork -->
+<div class="p-4 border-t border-hud-borderCyan/40 bg-hud-surface/40 flex flex-col items-center">
+<!-- Stylized Temple Wireframe SVG -->
+<svg class="w-24 h-16 text-hud-cyan/70" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 100 60">
+<!-- Main dome & spire -->
+<path d="M50 5 L50 15 M46 15 L54 15 M50 15 C38 18 36 30 36 40 L64 40 C64 30 62 18 50 15 Z"></path>
+<path d="M42 40 L42 28 C46 25 54 25 58 28 L58 40"></path>
+<line stroke-dasharray="2,2" x1="50" x2="50" y1="20" y2="40"></line>
+<!-- Flanking side sanctums -->
+<path d="M22 25 C16 28 14 36 14 45 L32 45 C32 36 30 28 22 25 Z"></path>
+<line x1="22" x2="22" y1="18" y2="25"></line>
+<path d="M78 25 C72 28 70 36 70 45 L88 45 C88 36 86 28 78 25 Z"></path>
+<line x1="78" x2="78" y1="18" y2="25"></line>
+<!-- Pillars and base steps -->
+<line stroke-width="1.5" x1="10" x2="90" y1="46" y2="46"></line>
+<line x1="6" x2="94" y1="50" y2="50"></line>
+<line x1="2" x2="98" y1="54" y2="54"></line>
+<!-- Vertical pillars accents -->
+<line x1="26" x2="26" y1="46" y2="54"></line>
+<line x1="50" x2="50" y1="46" y2="54"></line>
+<line x1="74" x2="74" y1="46" y2="54"></line>
+</svg>
+<div class="mt-2 text-center">
+<div class="font-display text-xs tracking-widest text-hud-cyan font-bold">RKMVERI</div>
+<div class="text-[9px] font-mono tracking-widest text-hud-muted">BELUR MATH CAMPUS</div>
+</div>
+</div>
+</aside>
+<!-- END: Left Navigation Sidebar -->
+<!-- BEGIN: Dynamic Content Area Container -->
+<main class="flex-1 overflow-y-auto relative p-4 space-y-4 scanlines"><div id="neural-hud-styling-container"><style>
+  .hud-frame {
+    clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+    border: 1.5px solid rgba(0, 229, 255, 0.55);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.22), inset 0 0 10px rgba(0, 229, 255, 0.05);
+    position: relative;
+  }
+  .hud-frame::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 22px;
+    height: 22px;
+    background: #00E5FF;
+    clip-path: polygon(0 0, 16px 0, 0 16px);
+    filter: drop-shadow(0 0 8px #00E5FF);
+    z-index: 30;
+    pointer-events: none;
+  }
+  .hud-frame::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    background: #00E5FF;
+    clip-path: polygon(100% 100%, 100% 4px, 4px 100%);
+    filter: drop-shadow(0 0 8px #00E5FF);
+    z-index: 30;
+    pointer-events: none;
+  }
+  .corner-wedge {
+    display: none !important;
+  }
+</style></div><style id="hud-corner-override">
+.hud-frame, .hud-box, #view-riddles .hud-box {
+  position: relative !important;
+  clip-path: polygon(
+    12px 0%,
+    100% 0%,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0% 100%,
+    0% 12px
+  ) !important;
+}
+.hud-frame::before, .hud-box::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 14px !important;
+  height: 14px !important;
+  border-top: 2px solid #00E5FF !important;
+  border-left: 2px solid #00E5FF !important;
+  filter: drop-shadow(0 0 4px #00E5FF) !important;
+  pointer-events: none !important;
+  z-index: 20 !important;
+}
+.hud-frame::after, .hud-box::after {
+  content: '' !important;
+  position: absolute !important;
+  bottom: 0 !important;
+  right: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-style: solid !important;
+  border-width: 0 0 12px 12px !important;
+  border-color: transparent transparent #00E5FF transparent !important;
+  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.9)) !important;
+  pointer-events: none !important;
+  z-index: 20 !important;
+}
+.corner-wedge {
+  display: none !important;
+}
+</style>
+<!-- ============================================================== -->
+<!-- TAB 1: OVERVIEW (DEFAULT MISSION CONTROL DASHBOARD) -->
+<!-- ============================================================== -->
+<section class="space-y-4" id="view-overview">
+<!-- Top Stat Row (4 Tactical Metrics) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-purpose="stats-row"><div class="hud-frame sci-corner-brackets p-3.5 flex items-center justify-between glow-cyan relative">
+<div class="corner-wedge"></div>
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 bg-hud-cyan/10 border border-hud-cyan/40 flex items-center justify-center text-hud-cyan hud-box relative">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+</div>
+<div>
+<div class="text-[10px] font-mono text-hud-muted uppercase tracking-wider">TOTAL TEAMS</div>
+<div class="text-xl font-display font-bold text-white tracking-wider">8 <span class="text-hud-muted text-sm font-normal">/ 8</span></div>
+</div>
+</div>
+<span class="text-[10px] font-mono text-hud-green bg-hud-green/10 border border-hud-green/40 px-2 py-0.5 hud-box">ACTIVE</span>
+</div>
+<div class="hud-frame sci-corner-brackets p-3.5 flex items-center justify-between glow-cyan relative" id="kpi-riddle-solve-card"><div class="corner-wedge"></div><div class="flex items-center gap-3"><div class="w-11 h-11 bg-hud-cyan/10 border border-hud-cyan/40 flex items-center justify-center text-hud-cyan hud-box relative"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="4 15 8 9 12 11 16 6 20 10 20 20 4 20"></polygon></svg></div><div><div class="text-[10px] font-mono text-hud-muted uppercase tracking-wider flex items-center gap-1.5"><span class="">RIDDLE SOLVE</span><span class="text-[9px] px-1.5 py-0.2 bg-hud-amber/20 text-hud-amber border border-hud-amber/60 rounded font-mono font-bold shadow-[0_0_6px_#FFC44D]" id="kpi-riddle-team-badge">TH-01</span></div><div class="text-xl font-display font-bold text-hud-amber tracking-wider transition-all text-glow-amber" id="kpi-riddle-solve-count">3 <span class="text-hud-muted text-sm font-normal">/ 5</span></div></div></div><div class="w-20 bg-hud-deep h-2 border border-hud-cyan/30 hud-box overflow-hidden"><div class="bg-hud-amber h-full" id="kpi-riddle-progress-bar" style="width: 60%;"></div></div></div>
+<div class="hud-frame sci-corner-brackets p-3.5 flex items-center justify-between glow-cyan relative">
+<div class="corner-wedge"></div>
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 bg-hud-cyan/10 border border-hud-cyan/40 flex items-center justify-center text-hud-cyan hud-box relative">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+</div>
+<div>
+<div class="text-[10px] font-mono text-hud-muted uppercase tracking-wider">TIME ELAPSED</div>
+<div class="text-xl font-mono font-bold text-white tracking-wider" id="stat-elapsed-timer">01:43:15</div>
+</div>
+</div>
+<div class="text-[10px] font-mono text-hud-muted">/ 02:00:00</div>
+</div>
+<div class="hud-frame sci-corner-brackets border-hud-cyan/50 hover:border-hud-cyan p-3.5 flex items-center justify-between cursor-pointer group transition glow-cyan relative" onclick="switchTab('leaderboard')">
+<div class="corner-wedge"></div>
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 bg-hud-cyan/10 border border-hud-cyan/40 group-hover:bg-hud-cyan group-hover:text-black flex items-center justify-center text-hud-cyan hud-box transition">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+</div>
+<div>
+<div class="text-[10px] font-mono text-hud-muted uppercase tracking-wider">LEADERBOARD</div>
+<div class="text-sm font-display font-bold text-hud-brightCyan tracking-wider group-hover:text-white">View rankings →</div>
+</div>
+</div>
+<svg class="w-5 h-5 text-hud-cyan transform group-hover:translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+</div></div>
+<!-- Main Operational Grid: Map on Left (60%), Telemetry & Logs on Right (40%) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<!-- BEGIN: Live Campus Map Interactive Tactical View (Col 7) -->
+<div class="lg:col-span-7 bg-hud-surface border border-hud-borderCyan hud-box-large flex flex-col relative overflow-hidden h-[620px] hud-frame hud-bracket sci-corner-brackets">
+<!-- Map Header HUD Strip -->
+<div class="px-4 py-2.5 bg-hud-panel border-b border-hud-borderCyan flex items-center justify-between shrink-0">
+<div class="flex items-center gap-3">
+<span class="font-display font-bold tracking-wider text-hud-brightCyan text-xs flex items-center gap-2">
+<svg class="w-4 h-4 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" x2="22" y1="12" y2="12"></line><line x1="12" x2="12" y1="2" y2="22"></line></svg>
+                  Live campus map
+                </span>
+<span id="campus-map-status" class="text-[10px] font-mono text-hud-muted" role="status">No verified checkpoints</span>
+</div>
+</div>
+<div id="campus-map-modes" role="group" aria-label="Team location on campus map"
+     class="flex flex-wrap gap-1 px-4 py-2 bg-hud-panel border-b border-hud-borderCyan shrink-0">
+  <button type="button" id="map-mode-checkpoint" class="campus-map-mode" aria-pressed="true"
+          onclick="MC.setMapMode('checkpoint')">Last Checkpoint Location</button>
+  <button type="button" id="map-mode-current" class="campus-map-mode" aria-pressed="false"
+          onclick="MC.setMapMode('current')">Current Location</button>
+</div>
+<div class="relative flex-1 bg-black overflow-hidden select-none" id="campus-map-wrapper">
+<img id="campus-map-image" alt="RKMVERI Campus Blueprint"
+     class="absolute inset-0 w-full h-full object-contain object-center"
+     src="/rkmveri-map.png" draggable="false" decoding="async">
+<div id="team-pins-container" class="pointer-events-none absolute">
+  <div class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full border border-hud-amber/60 animate-ping z-10 hidden"
+       id="squad-radar-ring"></div>
+</div>
+<a class="absolute bottom-1 right-2 z-20 text-[9px] font-mono text-hud-muted"
+   href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+<!-- Real-Time Interactive Telemetry Toast Overlay (Appears on click) -->
+<div class="hidden absolute top-3 right-3 bg-hud-deep/95 border border-hud-cyan p-3 hud-box shadow-[0_0_20px_rgba(0,229,255,0.4)] max-w-xs z-30 transition-all" id="map-telemetry-overlay">
+<div class="flex items-center justify-between border-b border-hud-cyan/30 pb-1 mb-2">
+<span class="font-display font-bold text-hud-brightCyan text-xs" id="tel-id">CHECKPOINT R1</span>
+<button class="text-hud-muted hover:text-white text-xs" onclick="closeTelemetry()">✕</button>
+</div>
+<div class="text-[11px] font-mono space-y-1">
+<div class="">Location: <span class="text-white font-semibold" id="tel-loc">Garden 1</span></div>
+<div class="">Stats: <span class="text-hud-green" id="tel-stats">4 Scans</span></div>
+<div class="">Points Reward: <span class="text-hud-amber" id="tel-pts">+20 pts (Max 100)</span></div>
+<div class="mt-2 pt-1 border-t border-hud-cyan/20 flex gap-2">
+<button class="w-full py-1 bg-hud-cyan/20 hover:bg-hud-cyan/40 border border-hud-cyan text-[10px] text-hud-brightCyan font-bold uppercase" onclick="triggerQuickVerify()">Verify Scan</button>
+</div>
+</div>
+</div>
+</div>
+<div class="corner-wedge"></div></div>
+<!-- END: Live Campus Map Interactive Tactical View -->
+<!-- BEGIN: Right Column Operational Controls (Col 5) -->
+<div class="lg:col-span-5 flex flex-col space-y-4">
+<!-- Team Status Roster HUD Table -->
+<div class="bg-hud-surface border border-hud-borderCyan hud-box flex flex-col p-3 glow-cyan hud-frame hud-bracket sci-corner-brackets" data-purpose="team-status-panel">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-hud-borderCyan/50">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M16 12l-4-4-4 4M12 16V8"></path></svg>
+<span class="font-display text-xs font-bold tracking-wider text-hud-brightCyan">Team status</span>
+</div>
+<span class="text-[10px] font-mono text-hud-muted">8 TEAMS TRACKED</span>
+</div>
+<!-- Table Headers -->
+<div class="grid grid-cols-12 text-[10px] font-mono text-hud-muted px-2 py-1 uppercase tracking-wider border-b border-hud-borderCyan/30">
+<span class="col-span-1">#</span>
+<span class="col-span-3">TEAM ID</span>
+<span class="col-span-2">STATUS</span>
+<span class="col-span-3">LOCATION</span>
+<span class="col-span-3 text-right">PROGRESS</span>
+</div>
+<!-- Table Team Rows with Interactivity -->
+<div class="divide-y divide-hud-borderCyan/20 text-xs font-mono" id="team-roster-list"><div class="team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition bg-hud-amber/10 border-l-2 border-hud-amber shadow-[0_0_15px_rgba(255,196,77,0.2)]" id="row-TH-01" onclick="selectTeam('TH-01')"><span class="col-span-1 text-hud-amber font-bold">1</span><span class="col-span-3 font-bold text-hud-amber">TH-01 ★</span><span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 bg-hud-green/15 text-hud-green border border-hud-green/30">Active</span></span><span class="col-span-3 text-hud-amber text-[11px]">R1 (Medha)</span><div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-amber/30"><div class="bg-hud-amber h-full" style="width: 60%;"></div></div><span class="text-[10px] text-hud-amber font-bold">3/5</span></div></div><div class="team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition" id="row-TH-02" onclick="selectTeam('TH-02')"><span class="col-span-1 text-hud-muted">2</span><span class="col-span-3 font-bold text-hud-brightCyan">TH-02</span><span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 bg-hud-green/15 text-hud-green border border-hud-green/30">Active</span></span><span class="col-span-3 text-hud-muted text-[11px]">R3 (Goushala)</span><div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-cyan/20"><div class="bg-hud-cyan h-full" style="width: 80%;"></div></div><span class="text-[10px] text-hud-brightCyan">4/5</span></div></div><div class="team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition" id="row-TH-03" onclick="selectTeam('TH-03')"><span class="col-span-1 text-hud-muted">3</span><span class="col-span-3 font-bold text-hud-brightCyan">TH-03</span><span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 bg-hud-green/15 text-hud-green border border-hud-green/30">Active</span></span><span class="col-span-3 text-hud-muted text-[11px]">R6 (Bldg 5)</span><div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-cyan/20"><div class="bg-hud-cyan h-full" style="width: 40%;"></div></div><span class="text-[10px] text-hud-brightCyan">2/5</span></div></div><div class="team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition" id="row-TH-04" onclick="selectTeam('TH-04')"><span class="col-span-1 text-hud-muted">4</span><span class="col-span-3 font-bold text-hud-brightCyan">TH-04</span><span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 bg-hud-green/15 text-hud-green border border-hud-green/30">Active</span></span><span class="col-span-3 text-hud-muted text-[11px]">R4 (Rotunda)</span><div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-cyan/20"><div class="bg-hud-cyan h-full" style="width: 80%;"></div></div><span class="text-[10px] text-hud-brightCyan">4/5</span></div></div><div class="team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition" id="row-TH-05" onclick="selectTeam('TH-05')"><span class="col-span-1 text-hud-muted">5</span><span class="col-span-3 font-bold text-hud-brightCyan">TH-05</span><span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 bg-hud-green/15 text-hud-green border border-hud-green/30">Active</span></span><span class="col-span-3 text-hud-muted text-[11px]">R2 (Pond 2)</span><div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-cyan/20"><div class="bg-hud-cyan h-full" style="width: 60%;"></div></div><span class="text-[10px] text-hud-brightCyan">3/5</span></div></div><div class="team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition" id="row-TH-06" onclick="selectTeam('TH-06')"><span class="col-span-1 text-hud-muted">6</span><span class="col-span-3 font-bold text-hud-brightCyan">TH-06</span><span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 bg-hud-green/15 text-hud-green border border-hud-green/30">Active</span></span><span class="col-span-3 text-hud-muted text-[11px]">R5 (Hostel)</span><div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-cyan/20"><div class="bg-hud-cyan h-full" style="width: 40%;"></div></div><span class="text-[10px] text-hud-brightCyan">2/5</span></div></div><div class="team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition" id="row-TH-07" onclick="selectTeam('TH-07')"><span class="col-span-1 text-hud-muted">7</span><span class="col-span-3 font-bold text-hud-brightCyan">TH-07</span><span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 bg-hud-green/15 text-hud-green border border-hud-green/30">Active</span></span><span class="col-span-3 text-hud-muted text-[11px]">R7 (Field)</span><div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-cyan/20"><div class="bg-hud-cyan h-full" style="width: 60%;"></div></div><span class="text-[10px] text-hud-brightCyan">3/5</span></div></div></div>
+<div class="corner-wedge"></div></div>
+<!-- Recent Events & Feed Strip -->
+<div class="bg-hud-surface border border-hud-borderCyan hud-box flex-1 flex flex-col p-3 glow-cyan min-h-[190px] hud-frame hud-bracket sci-corner-brackets" data-purpose="recent-events-stream">
+<div class="flex items-center justify-between border-b border-hud-borderCyan/40 pb-2 mb-2">
+<div class="flex gap-4">
+<button class="font-display text-xs font-bold tracking-wider text-hud-brightCyan border-b-2 border-hud-cyan pb-0.5">RECENT EVENTS</button>
+<button class="font-display text-xs font-semibold tracking-wider text-hud-muted hover:text-hud-cyan pb-0.5 transition" onclick="switchTab('audit')">SYSTEM LOGS</button>
+</div>
+<span class="text-[10px] font-mono text-hud-cyan flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-hud-cyan animate-ping"></span>
+                  STREAM
+                </span>
+</div>
+<!-- Stream Items Container -->
+<div class="space-y-2 overflow-y-auto max-h-40 pr-1 text-xs font-mono" id="events-stream-list"><div class="flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box">
+<div class="flex items-center gap-2">
+<span class="text-hud-muted text-[10px]">21:02:57</span>
+<span class="text-hud-green font-bold">●</span>
+<span class="text-white">Admin manually authenticated beacon scan.</span>
+</div>
+<span class="text-hud-green font-bold text-[11px] bg-hud-green/10 border border-hud-green/30 px-1.5 py-0.2">+20 pts</span>
+</div>
+<!-- Item 1 -->
+<div class="flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box">
+<div class="flex items-center gap-2">
+<span class="text-hud-muted text-[10px]">01:16:42</span>
+<span class="text-hud-cyan font-bold">●</span>
+<span class="text-white"><strong class="text-hud-brightCyan">TH-04</strong> found Checkpoint R1</span>
+</div>
+<span class="text-hud-green font-bold text-[11px] bg-hud-green/10 border border-hud-green/30 px-1.5 py-0.2">+20 pts</span>
+</div>
+<!-- Item 2 -->
+<div class="flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box">
+<div class="flex items-center gap-2">
+<span class="text-hud-muted text-[10px]">01:14:27</span>
+<span class="text-hud-amber font-bold">●</span>
+<span class="text-white"><strong class="text-hud-brightCyan">TH-02</strong> submitted Riddle 03</span>
+</div>
+<span class="text-hud-green font-bold text-[11px] bg-hud-green/10 border border-hud-green/30 px-1.5 py-0.2">+15 pts</span>
+</div>
+<!-- Item 3 -->
+<div class="flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box">
+<div class="flex items-center gap-2">
+<span class="text-hud-muted text-[10px]">01:12:03</span>
+<span class="text-hud-cyan font-bold">●</span>
+<span class="text-white"><strong class="text-hud-brightCyan">TH-06</strong> found Checkpoint R5</span>
+</div>
+<span class="text-hud-green font-bold text-[11px] bg-hud-green/10 border border-hud-green/30 px-1.5 py-0.2">+20 pts</span>
+</div>
+<!-- Item 4 -->
+<div class="flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box">
+<div class="flex items-center gap-2">
+<span class="text-hud-muted text-[10px]">01:08:17</span>
+<span class="text-hud-amber font-bold">●</span>
+<span class="text-white"><strong class="text-hud-brightCyan">TH-01</strong> submitted Riddle 02</span>
+</div>
+<span class="text-hud-green font-bold text-[11px] bg-hud-green/10 border border-hud-green/30 px-1.5 py-0.2">+15 pts</span>
+</div>
+</div>
+<div class="corner-wedge"></div></div>
+<!-- Quick Actions Quad Matrix -->
+<div class="bg-hud-surface border border-hud-borderCyan hud-box p-3 glow-cyan hud-frame hud-bracket sci-corner-brackets" data-purpose="quick-actions-panel">
+<div class="text-[11px] font-display font-bold text-hud-brightCyan uppercase tracking-wider mb-2 flex items-center gap-1.5">
+<svg class="w-3.5 h-3.5 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                QUICK ACTIONS
+              </div>
+<div class="grid grid-cols-2 gap-2">
+<button class="py-2 px-3 bg-hud-panel hover:bg-hud-cyan/20 border border-hud-borderCyan hover:border-hud-cyan transition flex items-center justify-center gap-2 text-xs font-mono font-semibold text-hud-brightCyan hud-box" onclick="triggerBroadcastModal()">
+<svg class="w-4 h-4 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M11 5.882V19.24a1.76 1.76 0 0 1-3.417.592l-2.147-6.15M18 8a3 3 0 0 0-3-3 3 3 0 0 0-3 3m0 0a3 3 0 0 0 3 3 3 3 0 0 0 3-3z"></path></svg>
+                  Announcement
+                </button>
+<button class="py-2 px-3 bg-hud-panel hover:bg-hud-cyan/20 border border-hud-borderCyan hover:border-hud-cyan transition flex items-center justify-center gap-2 text-xs font-mono font-semibold text-hud-brightCyan hud-box" onclick="triggerLocateModal()">
+<svg class="w-4 h-4 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+                  Locate Team
+                </button>
+<button class="py-2 px-3 bg-hud-panel hover:bg-hud-cyan/20 border border-hud-borderCyan hover:border-hud-cyan transition flex items-center justify-center gap-2 text-xs font-mono font-semibold text-hud-brightCyan hud-box" onclick="switchTab('leaderboard')">
+<svg class="w-4 h-4 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="12 2 15 8 22 9 17 14 18 21 12 17 6 21 7 14 2 9 9 8 12 2"></polygon></svg>
+                  Leaderboard
+                </button>
+<button class="py-2 px-3 bg-hud-panel hover:bg-hud-cyan/20 border border-hud-borderCyan hover:border-hud-cyan transition flex items-center justify-center gap-2 text-xs font-mono font-semibold text-hud-brightCyan hud-box" onclick="switchTab('settings')">
+<svg class="w-4 h-4 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                  Settings
+                </button>
+</div>
+<div class="corner-wedge"></div></div>
+</div>
+<!-- END: Right Column -->
+</div>
+</section>
+<!-- ============================================================== -->
+<!-- TAB 2: TEAMS MANAGEMENT VIEW -->
+<!-- ============================================================== -->
+<section class="space-y-4 hidden" id="view-teams">
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 glow-cyan">
+<div>
+<h2 class="text-lg font-display font-bold text-hud-brightCyan flex items-center gap-2">
+<span class="">// TEAMS TELEMETRY &amp; COMMAND</span>
+</h2>
+<p class="text-xs font-mono text-hud-muted">Real-time squad telemetry, clue penalty modifiers, and tactical override.</p>
+</div>
+<div class="flex items-center gap-2">
+<input class="bg-hud-deep border border-hud-cyan/40 px-3 py-1.5 text-xs font-mono text-hud-brightCyan rounded placeholder-hud-muted/50 focus:outline-none focus:border-hud-cyan" id="teamSearchInput" onkeyup="filterTeams()" placeholder="Filter Squad ID..." type="text">
+<select class="bg-hud-deep border border-hud-cyan/40 px-2 py-1.5 text-xs font-mono text-hud-brightCyan rounded focus:outline-none focus:border-hud-cyan" id="teamSelector" onchange="if(this.value)selectTeam(this.value)" title="Team selector"></select>
+<button class="px-3 py-1.5 bg-hud-cyan/15 border border-hud-cyan text-hud-brightCyan text-xs font-mono font-bold hover:bg-hud-cyan hover:text-black transition" onclick="showToast('Roster data refreshed from telemetry hub.')">SYNC</button>
+</div>
+</div>
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 overflow-x-auto glow-cyan">
+<table class="w-full text-left font-mono text-xs" id="fullTeamsTable">
+<thead>
+<tr class="border-b border-hud-borderCyan text-hud-muted uppercase text-[11px]">
+<th class="py-2.5 px-3">Squad Code</th>
+<th class="py-2.5 px-3">Team Name</th>
+<th class="py-2.5 px-3">Status</th>
+<th class="py-2.5 px-3">Active Riddle</th>
+<th class="py-2.5 px-3">Riddles / Checkpoints (Max 5)</th>
+<th class="py-2.5 px-3">Score (Max 100)</th>
+<th class="py-2.5 px-3 text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-hud-borderCyan/20">
+<tr class="hover:bg-hud-cyan/5">
+<td class="py-3 px-3 font-bold text-hud-brightCyan">TH-01</td>
+<td class="py-3 px-3 text-white">Quantum Cipher</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30 text-[10px]">ACTIVE</span></td>
+<td class="py-3 px-3 text-hud-muted">Riddle 04 (Library)</td>
+<td class="py-3 px-3 text-hud-cyan">3 / 5</td>
+<td class="py-3 px-3 font-bold text-hud-brightCyan">60 / 100 pts</td>
+<td class="py-3 px-3 text-right space-x-1.5">
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="manualAdjustScore('TH-01', 10)">+10</button>
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger text-[10px]" onclick="manualAdjustScore('TH-01', -5)">-5</button>
+<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam('TH-01')">Locate</button>
+</td>
+</tr>
+<tr class="hover:bg-hud-cyan/5">
+<td class="py-3 px-3 font-bold text-hud-brightCyan">TH-02</td>
+<td class="py-3 px-3 text-white">Neural Net Ninjas</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30 text-[10px]">ACTIVE</span></td>
+<td class="py-3 px-3 text-hud-muted">Riddle 04 (Math Block)</td>
+<td class="py-3 px-3 text-hud-cyan">4 / 5</td>
+<td class="py-3 px-3 font-bold text-hud-brightCyan">75 / 100 pts</td>
+<td class="py-3 px-3 text-right space-x-1.5">
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="manualAdjustScore('TH-02', 10)">+10</button>
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger text-[10px]" onclick="manualAdjustScore('TH-02', -5)">-5</button>
+<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam('TH-02')">Locate</button>
+</td>
+</tr>
+<tr class="hover:bg-hud-cyan/5">
+<td class="py-3 px-3 font-bold text-hud-brightCyan">TH-03</td>
+<td class="py-3 px-3 text-white">Gradient Descents</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30 text-[10px]">ACTIVE</span></td>
+<td class="py-3 px-3 text-hud-muted">Riddle 03 (Hostel Quad)</td>
+<td class="py-3 px-3 text-hud-cyan">2 / 5</td>
+<td class="py-3 px-3 font-bold text-hud-brightCyan">48 / 100 pts</td>
+<td class="py-3 px-3 text-right space-x-1.5">
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="manualAdjustScore('TH-03', 10)">+10</button>
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger text-[10px]" onclick="manualAdjustScore('TH-03', -5)">-5</button>
+<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam('TH-03')">Locate</button>
+</td>
+</tr>
+<tr class="bg-hud-amber/10 hover:bg-hud-amber/15 border-l-2 border-hud-amber">
+<td class="py-3 px-3 font-bold text-hud-amber">TH-04 ★</td>
+<td class="py-3 px-3 text-white font-semibold">Turing Titans</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30 text-[10px]">ACTIVE</span></td>
+<td class="py-3 px-3 text-hud-amber font-semibold">Riddle 05 (Central Dome)</td>
+<td class="py-3 px-3 font-bold text-hud-amber">4 / 5</td>
+<td class="py-3 px-3 font-bold text-hud-amber text-sm">90 / 100 pts</td>
+<td class="py-3 px-3 text-right space-x-1.5">
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="manualAdjustScore('TH-04', 10)">+10</button>
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger text-[10px]" onclick="manualAdjustScore('TH-04', -5)">-5</button>
+<button class="px-2 py-1 bg-hud-amber/20 border border-hud-amber text-hud-amber text-[10px]" onclick="selectTeam('TH-04')">Locate</button>
+</td>
+</tr>
+<tr class="hover:bg-hud-cyan/5">
+<td class="py-3 px-3 font-bold text-hud-brightCyan">TH-05</td>
+<td class="py-3 px-3 text-white">Cyber Sentinels</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30 text-[10px]">ACTIVE</span></td>
+<td class="py-3 px-3 text-hud-muted">Riddle 03 (Pond Promenade)</td>
+<td class="py-3 px-3 text-hud-cyan">3 / 5</td>
+<td class="py-3 px-3 font-bold text-hud-brightCyan">58 / 100 pts</td>
+<td class="py-3 px-3 text-right space-x-1.5">
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="manualAdjustScore('TH-05', 10)">+10</button>
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger text-[10px]" onclick="manualAdjustScore('TH-05', -5)">-5</button>
+<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam('TH-05')">Locate</button>
+</td>
+</tr>
+<tr class="hover:bg-hud-cyan/5">
+<td class="py-3 px-3 font-bold text-hud-brightCyan">TH-06</td>
+<td class="py-3 px-3 text-white">Hex Hounds</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30 text-[10px]">ACTIVE</span></td>
+<td class="py-3 px-3 text-hud-muted">Riddle 02 (Heritage Hall)</td>
+<td class="py-3 px-3 text-hud-cyan">2 / 5</td>
+<td class="py-3 px-3 font-bold text-hud-brightCyan">30 / 100 pts</td>
+<td class="py-3 px-3 text-right space-x-1.5">
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="manualAdjustScore('TH-06', 10)">+10</button>
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger text-[10px]" onclick="manualAdjustScore('TH-06', -5)">-5</button>
+<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam('TH-06')">Locate</button>
+</td>
+</tr>
+<tr class="hover:bg-hud-cyan/5">
+<td class="py-3 px-3 font-bold text-hud-brightCyan">TH-07</td>
+<td class="py-3 px-3 text-white">Kernel Panic</td>
+<td class="py-3 px-3"><span class="px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30 text-[10px]">ACTIVE</span></td>
+<td class="py-3 px-3 text-hud-muted">Riddle 03 (Athletic Oval)</td>
+<td class="py-3 px-3 text-hud-cyan">3 / 5</td>
+<td class="py-3 px-3 font-bold text-hud-brightCyan">42 / 100 pts</td>
+<td class="py-3 px-3 text-right space-x-1.5">
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="manualAdjustScore('TH-07', 10)">+10</button>
+<button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger text-[10px]" onclick="manualAdjustScore('TH-07', -5)">-5</button>
+<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam('TH-07')">Locate</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- ============================================================== -->
+<!-- TAB 3: RIDDLES COMMAND VIEW -->
+<!-- ============================================================== -->
+<section class="space-y-4 hidden" id="view-riddles">
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 flex items-center justify-between glow-cyan">
+<div>
+<h2 class="text-lg font-display font-bold text-hud-brightCyan">// RIDDLE REPOSITORY &amp; CLUE PENALTY SYSTEM</h2>
+<p class="text-xs font-mono text-hud-muted">Manage 40 team puzzles (8 teams × R1–R5): questions, clues, checkpoint links, and QR tokens. Shared template below seeds new records.</p>
+</div>
+<button class="px-3 py-1.5 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan font-mono text-xs font-bold hover:bg-hud-cyan hover:text-black" onclick="showToast('Riddle status encrypted &amp; synced.')">RE-ENCRYPT REPO</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="riddle-grid">
+<!-- Riddle 1 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan">
+<div class="flex items-center justify-between border-b border-hud-borderCyan/30 pb-2">
+<span class="font-display font-bold text-hud-brightCyan text-sm">RIDDLE 01: THE SCHOLAR'S GATEWAY</span>
+<span class="text-[10px] font-mono px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">RELEASED (20 PTS)</span>
+</div>
+<p class="text-xs font-mono text-white/90 italic bg-hud-deep/80 p-2.5 border-l-2 border-hud-cyan">
+              "Where ancient palm leaves meet digital brains, wisdom flowers where the twin gardens reign. Find the inscription beneath the oldest banyan."
+            </p>
+<div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 1 PENALTY</span>
+<span class="text-hud-danger font-bold">-2 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 2 PENALTY</span>
+<span class="text-hud-danger font-bold">-3 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">FINAL CLUE</span>
+<span class="text-hud-danger font-bold">-5 PTS</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 text-xs font-mono">
+<span class="text-hud-muted">Target: <strong class="text-hud-brightCyan">Garden 1 (R1)</strong></span>
+<button class="px-2.5 py-1 bg-hud-panel border border-hud-cyan hover:bg-hud-cyan/20 text-hud-cyan text-[11px]" onclick="testRiddleAnswer(1)">Test Clue QR</button>
+</div>
+</div>
+<!-- Riddle 2 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan">
+<div class="flex items-center justify-between border-b border-hud-borderCyan/30 pb-2">
+<span class="font-display font-bold text-hud-brightCyan text-sm">RIDDLE 02: REFLECTIONS OF ZERO</span>
+<span class="text-[10px] font-mono px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">RELEASED (20 PTS)</span>
+</div>
+<p class="text-xs font-mono text-white/90 italic bg-hud-deep/80 p-2.5 border-l-2 border-hud-cyan">
+              "Still water mirrors the cloudy dome, counting equations until scholars return home. Seek the northern gazebo facing the water."
+            </p>
+<div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 1 PENALTY</span>
+<span class="text-hud-danger font-bold">-2 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 2 PENALTY</span>
+<span class="text-hud-danger font-bold">-3 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">FINAL CLUE</span>
+<span class="text-hud-danger font-bold">-5 PTS</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 text-xs font-mono">
+<span class="text-hud-muted">Target: <strong class="text-hud-brightCyan">Pond 2 (R2)</strong></span>
+<button class="px-2.5 py-1 bg-hud-panel border border-hud-cyan hover:bg-hud-cyan/20 text-hud-cyan text-[11px]" onclick="testRiddleAnswer(2)">Test Clue QR</button>
+</div>
+</div>
+<!-- Riddle 3 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan">
+<div class="flex items-center justify-between border-b border-hud-borderCyan/30 pb-2">
+<span class="font-display font-bold text-hud-brightCyan text-sm">RIDDLE 03: THE GEOMETRIC HERITAGE</span>
+<span class="text-[10px] font-mono px-2 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">RELEASED (20 PTS)</span>
+</div>
+<p class="text-xs font-mono text-white/90 italic bg-hud-deep/80 p-2.5 border-l-2 border-hud-cyan">
+              "Where Sanskrit chants blend with proofs in prime numbers. Walk beneath the colonnade where the stone cow gazes."
+            </p>
+<div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 1 PENALTY</span>
+<span class="text-hud-danger font-bold">-2 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 2 PENALTY</span>
+<span class="text-hud-danger font-bold">-3 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">FINAL CLUE</span>
+<span class="text-hud-danger font-bold">-5 PTS</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 text-xs font-mono">
+<span class="text-hud-muted">Target: <strong class="text-hud-brightCyan">Math Sciences / Heritage (R4)</strong></span>
+<button class="px-2.5 py-1 bg-hud-panel border border-hud-cyan hover:bg-hud-cyan/20 text-hud-cyan text-[11px]" onclick="testRiddleAnswer(3)">Test Clue QR</button>
+</div>
+</div>
+<!-- Riddle 4 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan">
+<div class="flex items-center justify-between border-b border-hud-borderCyan/30 pb-2">
+<span class="font-display font-bold text-hud-brightCyan text-sm">RIDDLE 04: THE SANCTUARY OF WISDOM</span>
+<span class="text-[10px] font-mono px-2 py-0.5 bg-hud-amber/15 text-hud-amber border border-hud-amber/40">STAGE 4 (20 PTS)</span>
+</div>
+<p class="text-xs font-mono text-white/90 italic bg-hud-deep/80 p-2.5 border-l-2 border-hud-amber">
+              "At the architectural crown of Prajna Bhavan, the center of all axes. Stand at the rotunda steps to claim your prize."
+            </p>
+<div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 1 PENALTY</span>
+<span class="text-hud-danger font-bold">-2 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 2 PENALTY</span>
+<span class="text-hud-danger font-bold">-3 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">FINAL CLUE</span>
+<span class="text-hud-danger font-bold">-5 PTS</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 text-xs font-mono">
+<span class="text-hud-muted">Target: <strong class="text-hud-amber">Prajna Bhavan Rotunda (TH-04 Hub)</strong></span>
+<button class="px-2.5 py-1 bg-hud-panel border border-hud-amber hover:bg-hud-amber/20 text-hud-amber text-[11px]" onclick="testRiddleAnswer(4)">Test Clue QR</button>
+</div>
+</div><div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan">
+<div class="flex items-center justify-between border-b border-hud-borderCyan/30 pb-2">
+<span class="font-display font-bold text-hud-brightCyan text-sm">RIDDLE 05: THE CELESTIAL PINNACLE</span>
+<span class="text-[10px] font-mono px-2 py-0.5 bg-hud-amber/15 text-hud-amber border border-hud-amber/40">FINAL STAGE (20 PTS)</span>
+</div>
+<p class="text-xs font-mono text-white/90 italic bg-hud-deep/80 p-2.5 border-l-2 border-hud-amber">
+              "Under the towering spire where cosmic rays reflect upon sacred domes. Seek the southern courtyard beacon by the meditation grove."
+            </p>
+<div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 1 PENALTY</span>
+<span class="text-hud-danger font-bold">-2 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">CLUE 2 PENALTY</span>
+<span class="text-hud-danger font-bold">-3 PTS</span>
+</div>
+<div class="bg-hud-deep p-2 border border-hud-borderCyan/20">
+<span class="text-hud-muted block text-[9px]">FINAL CLUE</span>
+<span class="text-hud-danger font-bold">-5 PTS</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 text-xs font-mono">
+<span class="text-hud-muted">Target: <strong class="text-hud-amber">Pond 3 / Quad Beacon (R5)</strong></span>
+<button class="px-2.5 py-1 bg-hud-panel border border-hud-amber hover:bg-hud-amber/20 text-hud-amber text-[11px]" onclick="testRiddleAnswer(5)">Test Clue QR</button>
+</div>
+</div>
+</div>
+</section>
+<!-- ============================================================== -->
+<!-- TAB 4: CHECKPOINTS VIEW -->
+<!-- ============================================================== -->
+<section class="space-y-4 hidden" id="view-checkpoints">
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 flex items-center justify-between glow-cyan">
+<div>
+<h2 class="text-lg font-display font-bold text-hud-brightCyan">// PHYSICAL CHECKPOINT BEACONS (R1 - R5)</h2>
+<p class="text-xs font-mono text-hud-muted">Real-time status of physical NFC/QR beacons installed across the RKMVERI Belur campus.</p>
+</div>
+<button class="px-3 py-1.5 bg-hud-green/20 border border-hud-green text-hud-green font-mono text-xs font-bold hover:bg-hud-green hover:text-black" onclick="triggerQuickVerify()">MANUAL OVERRIDE SCAN</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 font-mono text-xs" id="checkpoint-grid">
+<!-- R1 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-3.5 space-y-2 glow-cyan">
+<div class="flex items-center justify-between">
+<span class="font-bold text-hud-brightCyan">CHECKPOINT R1</span>
+<span class="text-[9px] px-1.5 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">ONLINE</span>
+</div>
+<div class="text-hud-muted text-[11px]">Medha Bhavan / Garden 1</div>
+<div class="text-[10px] text-hud-cyan">Scanned by: 4 teams</div>
+<button class="w-full py-1.5 bg-hud-panel hover:bg-hud-cyan/15 border border-hud-borderCyan text-hud-cyan text-[11px] font-bold" onclick="manualVerifyBeacon('R1')">FORCE VERIFY SCAN</button>
+</div>
+<!-- R2 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-3.5 space-y-2 glow-cyan">
+<div class="flex items-center justify-between">
+<span class="font-bold text-hud-brightCyan">CHECKPOINT R2</span>
+<span class="text-[9px] px-1.5 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">ONLINE</span>
+</div>
+<div class="text-hud-muted text-[11px]">Pond 2 North Promenade</div>
+<div class="text-[10px] text-hud-cyan">Scanned by: 5 teams</div>
+<button class="w-full py-1.5 bg-hud-panel hover:bg-hud-cyan/15 border border-hud-borderCyan text-hud-cyan text-[11px] font-bold" onclick="manualVerifyBeacon('R2')">FORCE VERIFY SCAN</button>
+</div>
+<!-- R3 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-3.5 space-y-2 glow-cyan">
+<div class="flex items-center justify-between">
+<span class="font-bold text-hud-brightCyan">CHECKPOINT R3</span>
+<span class="text-[9px] px-1.5 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">ONLINE</span>
+</div>
+<div class="text-hud-muted text-[11px]">Goushala &amp; Gate 2 Sector</div>
+<div class="text-[10px] text-hud-cyan">Scanned by: 3 teams</div>
+<button class="w-full py-1.5 bg-hud-panel hover:bg-hud-cyan/15 border border-hud-borderCyan text-hud-cyan text-[11px] font-bold" onclick="manualVerifyBeacon('R3')">FORCE VERIFY SCAN</button>
+</div>
+<!-- R4 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-3.5 space-y-2 glow-cyan">
+<div class="flex items-center justify-between">
+<span class="font-bold text-hud-brightCyan">CHECKPOINT R4</span>
+<span class="text-[9px] px-1.5 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">ONLINE</span>
+</div>
+<div class="text-hud-muted text-[11px]">School of Math Sciences Colonnade</div>
+<div class="text-[10px] text-hud-cyan">Scanned by: 6 teams</div>
+<button class="w-full py-1.5 bg-hud-panel hover:bg-hud-cyan/15 border border-hud-borderCyan text-hud-cyan text-[11px] font-bold" onclick="manualVerifyBeacon('R4')">FORCE VERIFY SCAN</button>
+</div>
+<!-- R5 -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-3.5 space-y-2 glow-cyan">
+<div class="flex items-center justify-between">
+<span class="font-bold text-hud-brightCyan">CHECKPOINT R5</span>
+<span class="text-[9px] px-1.5 py-0.5 bg-hud-green/10 text-hud-green border border-hud-green/30">ONLINE</span>
+</div>
+<div class="text-hud-muted text-[11px]">Pond 3 &amp; Hostels 1/2 Quad</div>
+<div class="text-[10px] text-hud-cyan">Scanned by: 4 teams</div>
+<button class="w-full py-1.5 bg-hud-panel hover:bg-hud-cyan/15 border border-hud-borderCyan text-hud-cyan text-[11px] font-bold" onclick="manualVerifyBeacon('R5')">FORCE VERIFY SCAN</button>
+</div>
+<!-- R6 -->
+
+</div>
+</section>
+<!-- ============================================================== -->
+<!-- TAB 5: LEADERBOARD VIEW -->
+<!-- ============================================================== -->
+<section class="space-y-4 hidden" id="view-leaderboard">
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 glow-cyan">
+<div>
+<h2 class="text-lg font-display font-bold text-hud-brightCyan flex items-center gap-2">
+<svg class="w-5 h-5 text-hud-amber" fill="currentColor" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              // PERCEPTRON TACTICAL LEADERBOARD
+            </h2>
+<p class="text-xs font-mono text-hud-muted">Live points aggregate computed out of 100 PTS max with timestamp tie-breakers and penalty offsets.</p>
+</div>
+<button class="px-3 py-1.5 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan font-mono text-xs font-bold hover:bg-hud-cyan hover:text-black" onclick="showToast('Calculated tie-breakers and verified scores.')">AUDIT TIE-BREAKERS</button>
+</div>
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 glow-cyan">
+<div class="space-y-3 font-mono" id="leaderboard-list">
+<!-- Rank 1 (TH-04) -->
+<div class="p-3 bg-hud-amber/15 border border-hud-amber hud-box flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-[0_0_15px_rgba(255,196,77,0.2)]">
+<div class="flex items-center gap-3">
+<span class="w-8 h-8 rounded-full bg-hud-amber text-black font-display font-black flex items-center justify-center text-sm">1</span>
+<div>
+<div class="font-display font-bold text-hud-amber text-base flex items-center gap-2">
+                    TH-04 // TURING TITANS
+                    <span class="text-[10px] px-1.5 py-0.2 bg-hud-amber text-black font-mono font-bold">LEADING</span>
+</div>
+<div class="text-[11px] text-hud-muted">Checkpoints: 4/5 · Clues Used: 1 (-2 pts) · Last Scan: 01:16:42</div>
+</div>
+</div>
+<div class="text-right sm:self-auto self-end">
+<div class="text-xl font-display font-black text-hud-amber text-glow-amber">90 <span class="text-xs font-mono font-normal text-hud-muted">/ 100 PTS</span></div>
+<div class="text-[10px] text-hud-green font-bold">SPLIT: 01:16:42</div>
+</div>
+</div>
+<!-- Rank 2 (TH-02) -->
+<div class="p-3 bg-hud-panel border border-hud-borderCyan/60 hud-box flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+<div class="flex items-center gap-3">
+<span class="w-8 h-8 rounded-full bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan font-display font-bold flex items-center justify-center text-sm">2</span>
+<div>
+<div class="font-display font-bold text-white text-base">TH-02 // NEURAL NET NINJAS</div>
+<div class="text-[11px] text-hud-muted">Checkpoints: 4/5 · Clues Used: 2 (-5 pts) · Last Scan: 01:14:27</div>
+</div>
+</div>
+<div class="text-right sm:self-auto self-end">
+<div class="text-xl font-display font-bold text-hud-brightCyan">75 <span class="text-xs font-mono font-normal text-hud-muted">/ 100 PTS</span></div>
+<div class="text-[10px] text-hud-muted">SPLIT: 01:14:27</div>
+</div>
+</div>
+<!-- Rank 3 (TH-01) -->
+<div class="p-3 bg-hud-panel border border-hud-borderCyan/40 hud-box flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+<div class="flex items-center gap-3">
+<span class="w-8 h-8 rounded-full bg-hud-cyan/10 border border-hud-cyan/50 text-hud-cyan font-display font-bold flex items-center justify-center text-sm">3</span>
+<div>
+<div class="font-display font-bold text-white text-base">TH-01 // QUANTUM CIPHER</div>
+<div class="text-[11px] text-hud-muted">Checkpoints: 3/5 · Clues Used: 0 · Last Scan: 01:08:17</div>
+</div>
+</div>
+<div class="text-right sm:self-auto self-end">
+<div class="text-xl font-display font-bold text-white">60 <span class="text-xs font-mono font-normal text-hud-muted">/ 100 PTS</span></div>
+<div class="text-[10px] text-hud-muted">SPLIT: 01:08:17</div>
+</div>
+</div>
+<!-- Rank 4-7 Roster -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2">
+<div class="p-2.5 bg-hud-deep border border-hud-borderCyan/20 flex items-center justify-between">
+<span class="text-hud-muted">4. TH-05 (Cyber Sentinels)</span>
+<span class="font-bold text-hud-brightCyan">58 / 100 pts</span>
+</div>
+<div class="p-2.5 bg-hud-deep border border-hud-borderCyan/20 flex items-center justify-between">
+<span class="text-hud-muted">5. TH-03 (Gradient Descents)</span>
+<span class="font-bold text-hud-brightCyan">48 / 100 pts</span>
+</div>
+<div class="p-2.5 bg-hud-deep border border-hud-borderCyan/20 flex items-center justify-between">
+<span class="text-hud-muted">6. TH-07 (Kernel Panic)</span>
+<span class="font-bold text-hud-brightCyan">42 / 100 pts</span>
+</div>
+<div class="p-2.5 bg-hud-deep border border-hud-borderCyan/20 flex items-center justify-between">
+<span class="text-hud-muted">7. TH-06 (Hex Hounds)</span>
+<span class="font-bold text-hud-brightCyan">30 / 100 pts</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ============================================================== -->
+<!-- TAB 6: AUDIT LOGS VIEW -->
+<!-- ============================================================== -->
+<section class="space-y-4 hidden" id="view-audit">
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 flex items-center justify-between glow-cyan">
+<div>
+<h2 class="text-lg font-display font-bold text-hud-brightCyan">// SYSTEM IMMUTABLE AUDIT LOG</h2>
+<p class="text-xs font-mono text-hud-muted">Tamper-evident operations trace, admin overrides, and QR scan verifications.</p>
+</div>
+<button class="px-3 py-1.5 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan font-mono text-xs font-bold hover:bg-hud-cyan hover:text-black" onclick="exportAuditLog()">EXPORT AUDIT JSON</button>
+</div>
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 glow-cyan font-mono text-xs">
+<div class="space-y-2 max-h-[520px] overflow-y-auto pr-1" id="auditLogContainer"><div class="p-2 bg-hud-deep border-l-2 border-hud-cyan flex items-center justify-between">
+<div>
+<span class="text-hud-muted">[21:02:57 UTC]</span>
+<span class="text-hud-brightCyan font-bold ml-2">EVENT:</span>
+<span class="text-white ml-1">Admin manually authenticated beacon scan.</span>
+</div>
+<span class="text-[10px] text-hud-green font-bold">ACK 200</span>
+</div>
+<div class="p-2 bg-hud-deep border-l-2 border-hud-cyan flex items-center justify-between">
+<div>
+<span class="text-hud-muted">[01:16:42 UTC]</span>
+<span class="text-hud-brightCyan font-bold ml-2">VERIFY_SCAN:</span>
+<span class="text-white ml-1">Team TH-04 scanned Checkpoint R1 (Garden 1). Delta +20 pts awarded.</span>
+</div>
+<span class="text-[10px] text-hud-green font-bold">ACK 200</span>
+</div>
+<div class="p-2 bg-hud-deep border-l-2 border-hud-amber flex items-center justify-between">
+<div>
+<span class="text-hud-muted">[01:14:27 UTC]</span>
+<span class="text-hud-amber font-bold ml-2">RIDDLE_SUBMIT:</span>
+<span class="text-white ml-1">Team TH-02 submitted answer for Riddle 03. Target validated.</span>
+</div>
+<span class="text-[10px] text-hud-green font-bold">ACK 200</span>
+</div>
+<div class="p-2 bg-hud-deep border-l-2 border-hud-cyan flex items-center justify-between">
+<div>
+<span class="text-hud-muted">[01:12:03 UTC]</span>
+<span class="text-hud-brightCyan font-bold ml-2">VERIFY_SCAN:</span>
+<span class="text-white ml-1">Team TH-06 verified Checkpoint R5 (Hostel Quad). Delta +20 pts awarded.</span>
+</div>
+<span class="text-[10px] text-hud-green font-bold">ACK 200</span>
+</div>
+<div class="p-2 bg-hud-deep border-l-2 border-hud-borderCyan flex items-center justify-between">
+<div>
+<span class="text-hud-muted">[01:05:00 UTC]</span>
+<span class="text-hud-cyan font-bold ml-2">SYSTEM_CHECK:</span>
+<span class="text-white ml-1">Telemetry beacon heartbeats verified for all 5 active beacons.</span>
+</div>
+<span class="text-[10px] text-hud-green font-bold">STATUS_OK</span>
+</div>
+<div class="p-2 bg-hud-deep border-l-2 border-hud-borderCyan flex items-center justify-between">
+<div>
+<span class="text-hud-muted">[00:00:00 UTC]</span>
+<span class="text-hud-cyan font-bold ml-2">EVENT_START:</span>
+<span class="text-white ml-1">PERCEPTRON'27 Treasure Hunt officially launched by Mission Commander.</span>
+</div>
+<span class="text-[10px] text-hud-green font-bold">INIT_SUCCESS</span>
+</div>
+</div>
+</div>
+</section>
+<!-- ============================================================== -->
+<!-- TAB 7: EVENT SETTINGS VIEW -->
+<!-- ============================================================== -->
+<section class="space-y-4 hidden" id="view-settings">
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 flex items-center justify-between glow-cyan">
+<div>
+<h2 class="text-lg font-display font-bold text-hud-brightCyan">// MISSION PARAMETERS &amp; CONTROLS</h2>
+<p class="text-xs font-mono text-hud-muted">Global hunt configuration, QR verification mode, and countdown management.</p>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Mission Clock Control -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan">
+<h3 class="font-display font-bold text-sm text-hud-brightCyan border-b border-hud-borderCyan/30 pb-2">HUNT TIMER CONTROL</h3>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 bg-hud-cyan/20 border border-hud-cyan hover:bg-hud-cyan hover:text-black font-mono text-xs font-bold text-hud-brightCyan transition" id="timerToggleBtn" onclick="toggleTimer()">START HUNT</button>
+<button class="px-4 py-2 bg-hud-panel border border-hud-borderCyan hover:border-hud-danger text-hud-danger font-mono text-xs font-bold transition" onclick="resetTimer()">RESET CLOCK</button>
+</div>
+<div class="text-[11px] font-mono text-hud-muted">
+              Scheduled duration: <strong>02:00:00</strong>. Grace period: <strong>10 minutes</strong>.
+            </div>
+</div>
+<!-- Emergency Announcement Broadcast -->
+<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan">
+<h3 class="font-display font-bold text-sm text-hud-brightCyan border-b border-hud-borderCyan/30 pb-2">COMMAND BROADCAST</h3>
+<div class="space-y-2">
+<input class="w-full bg-hud-deep border border-hud-cyan/40 px-3 py-2 text-xs font-mono text-hud-brightCyan rounded focus:outline-none focus:border-hud-cyan" id="quickBroadcastMsg" placeholder="Type tactical alert to all 8 squads..." type="text">
+<button class="w-full py-2 bg-hud-amber/20 border border-hud-amber hover:bg-hud-amber hover:text-black text-hud-amber font-mono text-xs font-bold transition" onclick="sendQuickBroadcast()">TRANSMIT BROADCAST</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- END: Dynamic Content Area Container -->
+</div>
+<!-- END: Main Viewport Layout -->
+<!-- BEGIN: Bottom Status & Ticker Footer -->
+<footer class="h-8 border-t border-hud-borderCyan bg-[#041019] px-4 flex items-center justify-between text-[10px] font-mono text-hud-muted shrink-0 z-30" data-purpose="hud-footer-status-bar">
+<div class="flex items-center gap-3">
+<span class="text-hud-green flex items-center gap-1.5 font-bold">
+<span class="w-2 h-2 rounded-full bg-hud-green pulse-dot"></span>
+        SYSTEM ONLINE
+      </span>
+<span class="text-hud-cyan/40">|</span>
+<span class="">GPS: <strong class="text-white" id="footer-gps-status">UNAVAILABLE (NO LIVE FEED)</strong></span>
+<span class="text-hud-cyan/40">|</span>
+<span class="">MAP: <strong class="text-hud-brightCyan">RKMVERI BLUEPRINT</strong></span>
+<span class="text-hud-cyan/40">|</span>
+<span class="">TEAMS: <strong class="text-white">8/8</strong></span>
+<span class="text-hud-cyan/40">|</span>
+<span class="">CHECKPOINTS: <strong class="text-white">5/5</strong></span>
+</div>
+<div class="hidden sm:flex items-center gap-2">
+<span class="text-hud-brightCyan font-semibold">PERCEPTRON'27</span>
+<span class="text-hud-cyan/40">|</span>
+<span class="text-white">RKMVERI</span>
+<span class="text-hud-cyan/40">|</span>
+<span class="">MISSION CONTROL</span>
+</div>
+</footer>
+<!-- END: Bottom Status & Ticker Footer -->
+<!-- BEGIN: Modal - Send Announcement -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" id="modal-broadcast">
+<div class="hud-box bg-hud-surface border border-hud-cyan p-6 max-w-md w-full shadow-[0_0_30px_rgba(0,229,255,0.4)] space-y-4">
+<div class="flex items-center justify-between border-b border-hud-borderCyan pb-2">
+<span class="font-display font-bold text-hud-brightCyan text-sm flex items-center gap-2">
+<svg class="w-4 h-4 text-hud-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M11 5.882V19.24a1.76 1.76 0 0 1-3.417.592l-2.147-6.15M18 8a3 3 0 0 0-3-3 3 3 0 0 0 3-3z"></path></svg>
+          SEND ALL-SQUADS BROADCAST
+        </span>
+<button class="text-hud-muted hover:text-white font-mono" onclick="closeBroadcastModal()">✕</button>
+</div>
+<div class="space-y-3 font-mono text-xs">
+<div>
+<label class="block text-hud-muted mb-1">Priority Level</label>
+<select class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded" id="broadcastPriority">
+<option value="INFO">STANDARD NOTIFICATION</option>
+<option value="ALERT">ALERT - HINT RELEASED</option>
+<option value="URGENT">URGENT - 15 MIN WARNING</option>
+</select>
+</div>
+<div>
+<label class="block text-hud-muted mb-1">Broadcast Message</label>
+<textarea class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded focus:outline-none focus:border-hud-cyan" id="broadcastContent" placeholder="Message content..." rows="3"></textarea>
+</div>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button class="px-4 py-2 border border-hud-borderCyan text-hud-muted hover:text-white font-mono text-xs" onclick="closeBroadcastModal()">Cancel</button>
+<button class="px-4 py-2 bg-hud-cyan hover:bg-hud-brightCyan text-black font-mono text-xs font-bold" onclick="submitBroadcast()">Transmit Alert</button>
+</div>
+</div>
+</div>
+<!-- END: Modal - Send Announcement -->
+<!-- BEGIN: Toast Notifications Overlay -->
+<div class="fixed bottom-12 right-6 bg-hud-deep border border-hud-cyan p-3 hud-box shadow-[0_0_20px_#00E5FF] z-50 text-xs font-mono text-hud-brightCyan flex items-center gap-3 hidden" id="toast-banner">
+<svg class="w-5 h-5 text-hud-cyan shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+<span class="" id="toast-text">Tactical focus switched to Squad TH-01 (Quantum Cipher). Waypoints locked.</span>
+</div>
+<!-- END: Toast Notifications Overlay -->
+<!-- BEGIN: Application Scripts -->
+<script data-purpose="tab-navigation">
+    // Switch Active Tabs
+    function switchTab(tabId) {
+      const tabs = ['overview', 'teams', 'riddles', 'checkpoints', 'leaderboard', 'audit', 'settings'];
+      tabs.forEach(tab => {
+        const view = document.getElementById(`view-${tab}`);
+        const btn = document.getElementById(`nav-${tab}`);
+        if (view) {
+          if (tab === tabId) {
+            view.classList.remove('hidden');
+          } else {
+            view.classList.add('hidden');
+          }
+        }
+        if (btn) {
+          if (tab === tabId) {
+            btn.className = "nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-bold tracking-wider text-hud-brightCyan bg-hud-cyan/15 border-l-4 border-hud-cyan glow-cyan transition";
+          } else {
+            btn.className = "nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-xs font-mono font-semibold tracking-wider text-hud-muted hover:text-hud-brightCyan hover:bg-hud-cyan/5 border-l-4 border-transparent transition";
+          }
+        }
+      });
+    }
+  </script>
+<script data-purpose="map-interactivity">
+    // Telemetry display when checkpoint on map clicked
+    function showMarkerTelemetry(id, location, stats, status, points) {
+      const overlay = document.getElementById('map-telemetry-overlay');
+      document.getElementById('tel-id').textContent = `CHECKPOINT ${id} // BEACON`;
+      document.getElementById('tel-loc').textContent = location;
+      document.getElementById('tel-stats').textContent = stats;
+      document.getElementById('tel-pts').textContent = points;
+      overlay.classList.remove('hidden');
+    }
+
+    function closeTelemetry() {
+      document.getElementById('map-telemetry-overlay').classList.add('hidden');
+    }
+
+    function selectTeam(teamId) {
+      showToast(`Tactical focus switched to Squad ${teamId}. Waypoints locked.`);
+      // Highlight row if in overview
+      const rows = document.querySelectorAll('.team-row');
+      rows.forEach(r => r.classList.remove('bg-hud-cyan/20'));
+    }
+
+    function triggerQuickVerify() {
+      showToast("Checkpoint scan manual override triggered: +20 pts awarded!");
+      addStreamEvent("Admin manually authenticated beacon scan.", "+20 pts");
+    }
+
+    function manualVerifyBeacon(beaconId) {
+      showToast(`Beacon ${beaconId} verified for nearest team!`);
+      addStreamEvent(`Beacon ${beaconId} verified override by Mission Commander`, "+20 pts");
+    }
+
+    function testRiddleAnswer(num) {
+      showToast(`Testing Riddle 0${num} QR verification matrix... PASSED!`);
+    }
+  </script>
+<script data-purpose="timer-operations">
+    // Live Hunt Count-up & Remaining Timer
+    let elapsedSeconds = 4712; // 01:18:32
+    const totalDurationSeconds = 7200; // 02:00:00
+    let timerRunning = true;
+
+    function formatTime(totalSec) {
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    setInterval(() => {
+      if (timerRunning) {
+        elapsedSeconds++;
+        const remaining = Math.max(0, totalDurationSeconds - elapsedSeconds);
+        const headerTimer = document.getElementById('header-remaining-timer');
+        const statTimer = document.getElementById('stat-elapsed-timer');
+        if (headerTimer) headerTimer.textContent = formatTime(remaining);
+        if (statTimer) statTimer.textContent = formatTime(elapsedSeconds);
+      }
+    }, 1000);
+
+    function toggleTimer() {
+      timerRunning = !timerRunning;
+      const btn = document.getElementById('timerToggleBtn');
+      if (btn) {
+        btn.textContent = timerRunning ? 'PAUSE' : 'RESUME';
+      }
+      showToast(`Mission timer ${timerRunning ? 'resumed' : 'paused'}.`);
+    }
+
+    function resetTimer() {
+      elapsedSeconds = 0;
+      showToast('Mission timer reset to 00:00:00.');
+    }
+  </script>
+<script data-purpose="modal-and-broadcast">
+    function triggerBroadcastModal() {
+      document.getElementById('modal-broadcast').classList.remove('hidden');
+    }
+
+    function closeBroadcastModal() {
+      document.getElementById('modal-broadcast').classList.add('hidden');
+    }
+
+    function submitBroadcast() {
+      const msg = document.getElementById('broadcastContent').value || "Alert: Checkpoint R4 area has high network traffic. Proceed cautiously.";
+      addStreamEvent(`ANNOUNCEMENT: ${msg}`, "ALERT");
+      closeBroadcastModal();
+      showToast("Announcement transmitted to all 8 teams."); // superseded by MC state-driven submitBroadcast
+      document.getElementById('broadcastContent').value = '';
+    }
+
+    function sendQuickBroadcast() {
+      const input = document.getElementById('quickBroadcastMsg');
+      if (input.value.trim() !== '') {
+        addStreamEvent(`ADMIN: ${input.value.trim()}`, "ALERT");
+        showToast("Tactical message broadcasted.");
+        input.value = '';
+      }
+    }
+
+    function triggerLocateModal() {
+      showToast("Camera zoomed to Squad TH-04 at Prajna Bhavan Plaza.");
+      switchTab('overview');
+    }
+
+    function addStreamEvent(text, badge) {
+      const stream = document.getElementById('events-stream-list');
+      const audit = document.getElementById('auditLogContainer');
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+
+      if (stream) {
+        const item = document.createElement('div');
+        item.className = "flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box";
+        item.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-hud-muted text-[10px]">${timeStr}</span>
+            <span class="text-hud-green font-bold">●</span>
+            <span class="text-white">${text}</span>
+          </div>
+          <span class="text-hud-green font-bold text-[11px] bg-hud-green/10 border border-hud-green/30 px-1.5 py-0.2">${badge}</span>
+        `;
+        stream.insertBefore(item, stream.firstChild);
+      }
+
+      if (audit) {
+        const auditItem = document.createElement('div');
+        auditItem.className = "p-2 bg-hud-deep border-l-2 border-hud-cyan flex items-center justify-between";
+        auditItem.innerHTML = `
+          <div>
+            <span class="text-hud-muted">[${timeStr} UTC]</span>
+            <span class="text-hud-brightCyan font-bold ml-2">EVENT:</span>
+            <span class="text-white ml-1">${text}</span>
+          </div>
+          <span class="text-[10px] text-hud-green font-bold">ACK 200</span>
+        `;
+        audit.insertBefore(auditItem, audit.firstChild);
+      }
+    }
+
+    function manualAdjustScore(teamId, delta) {
+      showToast(`Adjusted Squad ${teamId} score by ${delta > 0 ? '+' + delta : delta} pts.`);
+      addStreamEvent(`Score manual override for ${teamId}: ${delta > 0 ? '+' + delta : delta} pts`, `${delta} pts`);
+    }
+
+    function filterTeams() {
+      const query = document.getElementById('teamSearchInput').value.toLowerCase();
+      const rows = document.querySelectorAll('#fullTeamsTable tbody tr');
+      rows.forEach(r => {
+        const text = r.innerText.toLowerCase();
+        r.style.display = text.includes(query) ? '' : 'none';
+      });
+    }
+
+    function exportAuditLog() {
+      showToast("Audit Trail exported as signed JSON format.");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-banner');
+      const text = document.getElementById('toast-text');
+      if (toast && text) {
+        text.textContent = msg;
+        toast.classList.remove('hidden');
+        setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 3000);
+      }
+    }
+  </script>
+<!-- BEGIN: Organiser Editor Modal (reuses HUD modal styling) -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" id="modal-editor">
+<div class="hud-box bg-hud-surface border border-hud-cyan p-5 max-w-lg w-full shadow-[0_0_30px_rgba(0,229,255,0.4)] space-y-3 max-h-[88vh] overflow-y-auto">
+<div class="flex items-center justify-between border-b border-hud-borderCyan pb-2">
+<span class="font-display font-bold text-hud-brightCyan text-sm" id="editor-title">EDIT RECORD</span>
+<button class="text-hud-muted hover:text-white font-mono" onclick="MC_closeEditor()">✕</button>
+</div>
+<div class="text-[11px] font-mono text-hud-amber hidden" id="editor-warning"></div>
+<div class="space-y-3 font-mono text-xs" id="editor-body"></div>
+<div class="flex justify-end gap-2 pt-2">
+<button class="px-4 py-2 border border-hud-borderCyan text-hud-muted hover:text-white font-mono text-xs" onclick="MC_closeEditor()">Cancel</button>
+<button class="px-4 py-2 bg-hud-cyan hover:bg-hud-brightCyan text-black font-mono text-xs font-bold" id="editor-save-btn" onclick="MC_saveEditor()">Save Changes</button>
+</div>
+</div>
+</div>
+<!-- END: Organiser Editor Modal -->
+<!-- BEGIN: Dev-mode banner (explicit simulated-data indicator) -->
+<div class="hidden px-4 py-1.5 bg-hud-amber/15 border-b border-hud-amber/50 text-[11px] font-mono text-hud-amber tracking-wider" id="mc-dev-banner">DEV MODE // SIMULATED GPS + FIXTURE DATA — NOT LIVE TRACKING</div>
+<!-- END: Dev-mode banner -->
+<!-- BEGIN: Map edit hint -->
+<div class="hidden fixed top-4 left-1/2 -translate-x-1/2 bg-[#041019]/95 border-2 border-hud-amber p-3 hud-box shadow-[0_0_25px_rgba(255,196,77,0.6)] z-50 text-xs font-mono text-hud-amber flex items-center gap-4" id="map-edit-hint">
+  <span class="flex items-center gap-2 font-bold"><span class="w-2.5 h-2.5 rounded-full bg-hud-amber animate-ping"></span>MAP PICK MODE // Click anywhere on the campus map to set checkpoint position.</span>
+  <button class="px-2.5 py-1 bg-hud-amber/20 hover:bg-hud-amber hover:text-black border border-hud-amber text-hud-amber font-bold text-xs rounded transition" onclick="MC_cancelPickOnMap()">Back to Editor</button>
+</div>
+<!-- END: Map edit hint -->
+<script src="/organizer-static/campus-map.js"></script>
+<script data-purpose="mc-state-v2-part1">
+/* =====================================================================
+ * PERCEPTRON'27 MISSION CONTROL — local state & service layer (v2)
+ * Single-file upgrade. Visual design untouched; all rendering reuses the
+ * existing HUD classes/ids. Honest modes:
+ *  - PRODUCTION (default): NO simulated GPS/movement/scores. GPS shows
+ *    UNAVAILABLE until a real feed arrives. No backend => local dev
+ *    persistence only, clearly labelled. NOT secure storage.
+ *  - DEV (URL ?dev=1 or Settings toggle): fixtures clearly bannered.
+ * BACKEND CONTRACT (not yet implemented — see MC.bus notes):
+ *  POST /api/v1/organiser/verify {teamId, qrToken} -> authoritative check
+ *  POST /api/v1/organiser/adjust  {teamId, delta, reason}
+ *  GET  /api/v1/teams/gps (ws: wss://…/gps) -> {teamId, lat, lng, atMs}
+ *  QR tokens below are ORGANISER-VISIBLE MOCK references. Real secrets
+ *  must live server-side; the Team App must never embed them.
+ * ===================================================================== */
+(function(){
+'use strict';
+var TEAM_IDS = ['TH-01','TH-02','TH-03','TH-04','TH-05','TH-06','TH-07','TH-08'];
+var TEAM_NAMES = {'TH-01':'Quantum Cipher','TH-02':'Neural Net Ninjas','TH-03':'Gradient Descents','TH-04':'Turing Titans','TH-05':'Cyber Sentinels','TH-06':'Hex Hounds','TH-07':'Kernel Panic','TH-08':'Signal Runners'};
+var TEAM_COLORS = {'TH-01':'#00E5FF','TH-02':'#00F5A0','TH-03':'#b388ff','TH-04':'#FFC44D','TH-05':'#26a69a','TH-06':'#ff7043','TH-07':'#29b6f6','TH-08':'#7dffce'};
+
+function defaultRiddles(){
+  return [
+    {id:'R1',seq:1,title:"THE SCHOLAR'S GATEWAY",question:'Where ancient palm leaves meet digital brains, wisdom flowers where the twin gardens reign. Find the inscription beneath the oldest banyan.',clues:[{text:'Examine the entryway colonnade facing the western gate.',deduction:2},{text:'Look for the inscribed granite pillar beneath the heritage archway.',deduction:3},{text:'The beacon is posted beside the garden alpha portal.',deduction:5}],checkpointId:'CP-01',enabled:true,qrRequired:true},
+    {id:'R2',seq:2,title:'REFLECTIONS OF ZERO',question:'Still water mirrors the cloudy dome, counting equations until scholars return home. Seek the northern gazebo facing the water.',clues:[{text:'North perimeter walkway of the second water body.',deduction:2},{text:'Face the reflection pavilion at the promenade bend.',deduction:3},{text:'The beacon is fixed on the gazebo verification plate.',deduction:5}],checkpointId:'CP-02',enabled:true,qrRequired:true},
+    {id:'R3',seq:3,title:'THE GEOMETRIC HERITAGE',question:'Where Sanskrit chants blend with proofs in prime numbers. Walk beneath the colonnade where the stone cow gazes.',clues:[{text:'Eastern sector colonnade near the secondary gate.',deduction:2},{text:'Look for the carved stone marker under the arch.',deduction:3},{text:'Scan the tactical marker at the base of the central pedestal.',deduction:5}],checkpointId:'CP-03',enabled:true,qrRequired:true},
+    {id:'R4',seq:4,title:'THE SANCTUARY OF WISDOM',question:'At the architectural crown of Prajna Bhavan, the center of all axes. Stand at the rotunda steps to claim your prize.',clues:[{text:'Heritage wing reading rotunda entrance.',deduction:2},{text:'Near the traditional carved teak display panel.',deduction:3},{text:'The beacon is mounted on the archival registry stanchion.',deduction:5}],checkpointId:'CP-04',enabled:true,qrRequired:true},
+    {id:'R5',seq:5,title:'THE CELESTIAL PINNACLE',question:'Under the towering spire where cosmic rays reflect upon sacred domes. Seek the southern courtyard beacon by the meditation grove.',clues:[{text:'Southern courtyard portico facing the botanical quadrangle.',deduction:2},{text:'Beneath the commemorative sun-symbol marble relief.',deduction:3},{text:'Scan the master core checkpoint marker to seal victory.',deduction:5}],checkpointId:'CP-05',enabled:true,qrRequired:true}
+  ];
+}
+/* Map positions are IMAGE-RELATIVE % (existing campus-map representation).
+ * NOT GPS. Do not mix with lat/lng. */
+function defaultCheckpoints(){
+  return [
+    {id:'CP-01',code:'R1',name:'Medha Bhavan / Garden 1',riddleId:'R1',xPct:68,yPct:30,qrToken:'PERCEPTRON27-R1-RKMVERI',enabled:true},
+    {id:'CP-02',code:'R2',name:'Pond 2 North Promenade',riddleId:'R2',xPct:76,yPct:58,qrToken:'PERCEPTRON27-R2-RKMVERI',enabled:true},
+    {id:'CP-03',code:'R3',name:'Goushala & Gate 2 Sector',riddleId:'R3',xPct:32,yPct:63,qrToken:'PERCEPTRON27-R3-RKMVERI',enabled:true},
+    {id:'CP-04',code:'R4',name:'School of Math Sciences Colonnade',riddleId:'R4',xPct:44,yPct:48,qrToken:'PERCEPTRON27-R4-RKMVERI',enabled:true},
+    {id:'CP-05',code:'R5',name:'Pond 3 & Hostels 1/2 Quad',riddleId:'R5',xPct:54,yPct:82,qrToken:'PERCEPTRON27-R5-RKMVERI',enabled:true}
+  ];
+}
+function defaultTeams(){
+  var t = {};
+  // Honest in-progress seed: prefix-consistent, scores derived, NOBODY completed
+  // (old mock showed 120–180 pts and R5-without-prefix: impossible, corrected).
+  var solvedCount = {'TH-01':3,'TH-02':4,'TH-03':2,'TH-04':4,'TH-05':3,'TH-06':2,'TH-07':3,'TH-08':0};
+  var clueUse = {'TH-01':{3:[1]},'TH-02':{2:[1],4:[1,2]},'TH-03':{},'TH-04':{4:[1]},'TH-05':{1:[1]},'TH-06':{},'TH-07':{2:[2]},'TH-08':{}};
+  TEAM_IDS.forEach(function(id){
+    var n = solvedCount[id] || 0;
+    var verified = [];
+    for(var i=1;i<=n;i++) verified.push('CP-0'+i);
+    t[id] = {name:TEAM_NAMES[id],status:'ACTIVE',verified:verified,clues:clueUse[id]||{},
+      manualScore:0,r5CompletedAt:null,
+      gps:null,
+      lastVerified: null};
+  });
+  return t;
+}
+function defaultState(){
+  var now = Date.now();
+  return {schema:3,savedAt:now,
+    config:{totalTeams:8,totalRiddles:5,pointsPerRiddle:20,totalPoints:100,clueDeductions:[2,3,5],durationSec:7200},
+    event:{status:'live',startMs:now,deadlineMs:now+7200*1000,pausedRemainingMs:null},
+    teams:defaultTeams(),riddles:defaultRiddles(),checkpoints:defaultCheckpoints(),
+    teamPuzzles:defaultTeamPuzzles(),
+    verifyEvents:[],audit:[{atMs:now,actor:'SYSTEM',action:'EVENT_START',detail:"PERCEPTRON'27 Mission Control v3 initialised (local dev mode, 8 teams × 5 puzzles)."}],
+    broadcasts:[],devMode:false,realtime:{mode:'local-dev',url:null,connected:false}};
+}
+
+var STORE_KEY = 'PERCEPTRON27_MC_V2';
+var BACKUP_PREFIX = 'PERCEPTRON27_MC_BACKUP_';
+var MC = {state:null, selectedTeam:'TH-01', riddleTeam:'TH-01', migrateNotice:null, editingCp:null, mapMode:'checkpoint', mapTeamDetails:false};
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtClock(ms){ if(ms==null||!isFinite(ms)) return '—'; var s=Math.max(0,Math.floor(ms/1000)); function p(n){return String(n).padStart(2,'0');} return p(Math.floor(s/3600))+':'+p(Math.floor((s%3600)/60))+':'+p(s%60); }
+function fmtTime(atMs){ if(!atMs) return '—'; try{ return new Date(atMs).toTimeString().split(' ')[0]; }catch(e){ return '—'; } }
+
+function backupRaw(raw){ try{ localStorage.setItem(BACKUP_PREFIX+Date.now(), raw); }catch(e){} }
+function persist(){ try{ MC.state.savedAt = Date.now(); localStorage.setItem(STORE_KEY, JSON.stringify(MC.state, function (key, value) { return key === 'gps' ? undefined : value; })); }catch(e){ toast('Storage write failed: '+e.message); } }
+function audit(action, detail, actor){
+  MC.state.audit.unshift({atMs:Date.now(),actor:actor||'ORGANISER',action:action,detail:detail});
+  if(MC.state.audit.length>300) MC.state.audit.length = 300;
+}
+
+/* Team→Puzzle→Checkpoint→QR model (40 independent records).
+ * Each team has exactly one R1..R5: uniqueness key (team_id, puzzle_number).
+ * Token rule: puzzle.qrTokenCustom (organiser-set, per-relationship) wins;
+ * otherwise the linked checkpoint's token applies. Sharing is therefore
+ * explicit: two puzzles sharing a checkpoint share its token until one of
+ * them gets a custom token. Penalties stay GLOBAL (existing scoring rules);
+ * only clue TEXT is per-puzzle. Texts of revealed clues are snapshotted
+ * into verify events for audit. Raw tokens never enter audit/logs. */
+function teamPuzzleId(teamId, seq){ return teamId+'-R'+seq; }
+function defaultTeamPuzzles(){
+  var dr = defaultRiddles();
+  var tp = {};
+  TEAM_IDS.forEach(function(id){
+    tp[id] = {};
+    dr.forEach(function(r){
+      tp[id][r.seq] = {question:r.question, notes:'', enabled:true,
+        checkpointId:r.checkpointId, qrTokenCustom:null,
+        clues:r.clues.map(function(c){return {text:c.text};}),
+        updatedAt:Date.now()};
+    });
+  });
+  return tp;
+}
+function tpFor(teamId, seq){
+  if(!MC.state.teamPuzzles || !MC.state.teamPuzzles[teamId]) return null;
+  return MC.state.teamPuzzles[teamId][seq] || null;
+}
+function effectiveToken(teamId, seq){
+  var tp = tpFor(teamId, seq); if(!tp) return null;
+  if(tp.qrTokenCustom) return tp.qrTokenCustom;
+  var cp = cpById(tp.checkpointId);
+  return cp ? cp.qrToken : null;
+}
+function genToken(){
+  var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s='';
+  for(var i=0;i<8;i++) s += chars.charAt(Math.floor(Math.random()*chars.length));
+  return 'P27-'+s.slice(0,4)+'-'+s.slice(4); // mock reference; backend issues real secrets
+}
+/* Per-team progression: that team's enabled puzzles 1..5 in order. */
+function progFor(teamId){
+  var out = [];
+  for(var seq=1; seq<=5; seq++){
+    var tp = tpFor(teamId, seq);
+    if(tp && tp.enabled!==false){
+      var cp = cpById(tp.checkpointId);
+      if(cp) out.push({seq:seq, tp:tp, cp:cp});
+    }
+  }
+  return out;
+}
+/* Progression order = checkpoints linked from enabled riddles sorted by seq.
+ * Stable IDs; never index-based. (Shared-template view for overview totals.) */
+function progression(){
+  var byId = {}; MC.state.checkpoints.forEach(function(c){ byId[c.id]=c; });
+  return MC.state.riddles.filter(function(r){return r.enabled;})
+    .sort(function(a,b){return a.seq-b.seq;})
+    .map(function(r){return byId[r.checkpointId];})
+    .filter(function(c){return c;});
+}
+function teamVerifiedSet(team){ var s={}; (team.verified||[]).forEach(function(id){s[id]=true;}); return s; }
+function nextEligible(teamId){
+  var team = MC.state.teams[teamId]; if(!team) return {cp:null,seq:null,blocked:'Unknown team.'};
+  var prog = progFor(teamId), has = teamVerifiedSet(team);
+  for(var i=0;i<prog.length;i++){ if(!has[prog[i].cp.id]){ if(!prog[i].cp.enabled) return {cp:prog[i].cp,seq:prog[i].seq,blocked:'Next checkpoint '+prog[i].cp.code+' is DISABLED — enable it or use an authorised override.'}; return {cp:prog[i].cp,seq:prog[i].seq,blocked:null}; } }
+  return {cp:null,seq:null,blocked:null};
+}
+function isComplete(teamId){ var team=MC.state.teams[teamId]; if(!team) return false; var prog=progFor(teamId); if(!prog.length) return false; var has=teamVerifiedSet(team); return prog.every(function(p){return has[p.cp.id];}); }
+/* Team App view: that team's puzzle config WITHOUT QR tokens.
+ * Backend contract: GET /api/v1/organiser/teams/{id}/puzzles (organiser, tokens)
+ * vs Team App sync channel which must NEVER include qrTokenCustom/checkpoint.qrToken. */
+function MC_teamConfig(teamId){
+  var out = [];
+  for(var seq=1; seq<=5; seq++){
+    var tp = tpFor(teamId, seq); if(!tp) continue;
+    var cp = cpById(tp.checkpointId);
+    out.push({id:teamPuzzleId(teamId,seq), team_id:teamId, puzzle_number:seq,
+      riddle_text:tp.question, enabled:tp.enabled!==false,
+      clues:(tp.clues||[]).map(function(c,i){return {clue_number:i+1, clue_text:c.text, penalty_points:MC.state.config.clueDeductions[i]};}),
+      checkpoint: cp ? {id:cp.id, name:cp.name, xPct:cp.xPct, yPct:cp.yPct} : null});
+  }
+  return out;
+}
+/* Incomplete = missing question, missing/invalid checkpoint link, or no effective token. */
+function teamPuzzleValidation(teamId, seq){
+  var errs = [];
+  var tp = tpFor(teamId, seq);
+  if(!tp){ errs.push('missing puzzle record'); return errs; }
+  if(!tp.question || !tp.question.trim()) errs.push('empty question');
+  (tp.clues||[]).forEach(function(c,i){ if(!c.text||!c.text.trim()) errs.push('clue '+(i+1)+' text missing'); });
+  var cp = cpById(tp.checkpointId);
+  if(!cp) errs.push('invalid checkpoint reference');
+  if(!effectiveToken(teamId, seq)) errs.push('missing QR token (set custom token or checkpoint token)');
+  return errs;
+}
+function incompleteCount(){
+  var n = 0;
+  TEAM_IDS.forEach(function(id){ for(var s=1;s<=5;s++){ if(teamPuzzleValidation(id,s).length) n++; } });
+  return n;
+}
+function clueDeductionFor(teamId, seq){
+  var team = MC.state.teams[teamId]; var used = (team.clues && team.clues[seq]) || [];
+  var r = MC.state.riddles.filter(function(x){return x.seq===seq;})[0];
+  var d = 0;
+  used.forEach(function(n){ var c = r && r.clues[n-1]; d += c ? (c.deduction|0) : 0; });
+  return d;
+}
+function teamScore(teamId){
+  var total = 0;
+  MC.state.verifyEvents.forEach(function(e){ if(e.teamId===teamId) total += e.delta; });
+  total += (MC.state.teams[teamId].manualScore|0);
+  return Math.max(0, Math.min(MC.state.config.totalPoints, total));
+}
+function teamProgress(teamId){
+  var prog = progFor(teamId), has = teamVerifiedSet(MC.state.teams[teamId]);
+  var n = prog.filter(function(p){return has[p.cp.id];}).length;
+  return {solved:n,total:prog.length};
+}
+
+/* ---- verification: the ONLY scoring path for scans ----
+ * Team-scoped: the token must match one of THIS team's five puzzle tokens.
+ * Another team's token, an unknown token, a non-next token, or a duplicate
+ * never validates. Backend (when present) re-enforces team + next-eligible
+ * + token relationship server-side before awarding credit. */
+function verifyCheckpoint(teamId, qrRaw, opts){
+  opts = opts || {};
+  var via = opts.via || 'qr';
+  var team = MC.state.teams[teamId];
+  if(!team) return {ok:false,msg:'Unknown team.'};
+  if(!MC.state.teamPuzzles || !MC.state.teamPuzzles[teamId]) return {ok:false,msg:'No puzzle configuration for '+teamId+' — rejected.'};
+  var token = String(qrRaw==null?'':qrRaw).trim();
+  if(!token) return {ok:false,msg:'Empty QR token — rejected.'};
+  if(MC.state.event.status==='ended' && !opts.override) return {ok:false,msg:'Event ENDED — verification rejected (organiser override with reason required).'};
+  if(isComplete(teamId)) return {ok:false,msg:teamId+' already completed — cannot complete again.'};
+  // Match ONLY within this team's puzzles (prevents cross-team validation).
+  var seq = null;
+  for(var s=1; s<=5; s++){ if(effectiveToken(teamId, s)===token){ seq = s; break; } }
+  if(seq===null) return {ok:false,msg:'Token does not match any of '+teamId+'’s puzzles — rejected.'};
+  var tp = tpFor(teamId, seq);
+  var cp = cpById(tp.checkpointId);
+  if(!cp) return {ok:false,msg:'Puzzle '+teamPuzzleId(teamId,seq)+' has an invalid checkpoint reference — rejected.'};
+  if((tp.enabled===false) && !opts.override) return {ok:false,msg:'Puzzle '+teamPuzzleId(teamId,seq)+' is DISABLED — rejected.'};
+  if(!cp.enabled && !opts.override) return {ok:false,msg:'Checkpoint '+cp.code+' is DISABLED — rejected.'};
+  if(teamVerifiedSet(team)[cp.id]) return {ok:false,msg:'Duplicate scan of '+cp.code+' — no points awarded.'};
+  var nx = nextEligible(teamId);
+  if(nx.seq!==null && nx.seq!==seq && !opts.override){
+    var exp = tpFor(teamId, nx.seq);
+    return {ok:false,msg:'Out-of-order scan: expected '+teamPuzzleId(teamId,nx.seq)+', got '+teamPuzzleId(teamId,seq)+' — rejected.'};
+  }
+  if(via==='manual' && !opts.reason) return {ok:false,msg:'Manual verification requires a reason.'};
+  var snap = clueDeductionFor(teamId, seq);
+  var delta = Math.max(0, MC.state.config.pointsPerRiddle - snap);
+  var before = teamScore(teamId);
+  if(before + delta > MC.state.config.totalPoints) delta = MC.state.config.totalPoints - before;
+  var now = Date.now();
+  team.verified.push(cp.id);
+  // Snapshot revealed clue texts + deductions: audit keeps what the team saw,
+  // so later clue-text edits never rewrite recorded results.
+  var clueSnap = (tp.clues||[]).map(function(c,i){return {n:i+1, text:c.text, deduction:MC.state.config.clueDeductions[i]};});
+  var ev = {id:'EV-'+now+'-'+Math.floor(Math.random()*1e6),teamId:teamId,teamPuzzleId:teamPuzzleId(teamId,seq),seq:seq,cpId:cp.id,cpCode:cp.code,cpName:cp.name,via:via,actor:opts.actor||'ORGANISER',reason:opts.reason||null,override:!!opts.override,atMs:now,delta:delta,clueSnapshot:clueSnap};
+  MC.state.verifyEvents.unshift(ev); if(MC.state.verifyEvents.length>1000) MC.state.verifyEvents.length=1000;
+  team.lastVerified = {cpId:cp.id,atMs:now};
+  if(isComplete(teamId) && !team.r5CompletedAt) team.r5CompletedAt = now; // actual R5 completion time
+  audit(via==='manual'?'MANUAL_VERIFY':'VERIFY_SCAN', teamId+' verified '+teamPuzzleId(teamId,seq)+' @ '+cp.code+' ('+cp.name+') via '+via+(opts.override?' [OVERRIDE]':'')+'. Delta +'+delta+' pts.'+(opts.reason?' Reason: '+opts.reason:''), ev.actor);
+  persist(); renderAll();
+  return {ok:true,msg:teamId+' verified '+teamPuzzleId(teamId,seq)+' (+'+delta+' pts).',delta:delta};
+}
+
+/* ---- migration: 7-team / legacy / corrupt states ---- */
+function repairTeamProgress(st, teamId, team, notes){
+  // Per-team prefix repair against THAT team's puzzle→checkpoint chain.
+  var ids;
+  if(st.teamPuzzles && st.teamPuzzles[teamId]){
+    ids = [];
+    for(var s=1;s<=5;s++){ var tp = st.teamPuzzles[teamId][s]; if(tp && tp.enabled!==false && tp.checkpointId) ids.push(tp.checkpointId); }
+  } else {
+    var byId = {}; st.checkpoints.forEach(function(c){ byId[c.id]=c; });
+    ids = st.riddles.filter(function(r){return r.enabled;}).sort(function(a,b){return a.seq-b.seq;}).map(function(r){return r.checkpointId;}).filter(function(id){return byId[id];});
+  }
+  var kept = [];
+  for(var i=0;i<ids.length;i++){ if((team.verified||[]).indexOf(ids[i])>=0) kept.push(ids[i]); else break; }
+  if((team.verified||[]).length!==kept.length){ notes.push('progression truncated to prefix ('+kept.length+' kept)'); team.verified = kept; }
+  var validClues = {};
+  Object.keys(team.clues||{}).forEach(function(k){ if(/^[1-9]\d*$/.test(k)) validClues[k]=(team.clues[k]||[]).filter(function(n){return n===1||n===2||n===3;}); });
+  team.clues = validClues;
+  if(team.r5CompletedAt && kept.length<ids.length){ team.r5CompletedAt=null; notes.push('fabricated R5 timestamp cleared'); }
+  team.manualScore = Math.max(-100,Math.min(100, team.manualScore|0));
+  team.gps = null;
+  if(!team.status) team.status='ACTIVE';
+}
+function migrateOrDefault(){
+  var raw = null;
+  try{ raw = localStorage.getItem(STORE_KEY); }catch(e){ raw=null; }
+  if(!raw){
+    // Adopt v1 key name mentioned in spec if present (read-only adopt, never wipe).
+    try{ raw = localStorage.getItem('PERCEPTRON27_STATE_v1'); }catch(e){}
+    if(raw){ backupRaw(raw); }
+  }
+  if(!raw){ MC.state = defaultState(); persist(); return; }
+  var parsed;
+  try{ parsed = JSON.parse(raw); }
+  catch(e){ backupRaw(raw); MC.state = defaultState(); MC.migrateNotice = 'Saved data was corrupt JSON — started clean (corrupt copy backed up, nothing silently kept).'; return; }
+  if(!parsed || typeof parsed!=='object' || !parsed.teams){
+    backupRaw(raw); MC.state = defaultState();
+    MC.migrateNotice = 'Saved data was incompatible — started clean (previous copy backed up).';
+    return;
+  }
+  var st = defaultState();
+  // Config adopt (validated)
+  if(parsed.config){
+    if(parsed.config.durationSec>=600 && parsed.config.durationSec<=6*3600) st.config.durationSec = parsed.config.durationSec|0;
+    if(Array.isArray(parsed.config.clueDeductions) && parsed.config.clueDeductions.length===3 &&
+       parsed.config.clueDeductions.every(function(d){return Number.isInteger(d)&&d>=0&&d<=20;}))
+      st.config.clueDeductions = parsed.config.clueDeductions.slice();
+  }
+  if(Array.isArray(parsed.riddles) && parsed.riddles.length) st.riddles = parsed.riddles;
+  if(Array.isArray(parsed.checkpoints) && parsed.checkpoints.length) st.checkpoints = parsed.checkpoints;
+  // Team puzzles (40 records): adopt valid ones, seed the rest from shared riddles.
+  // Uniqueness (team_id, seq) enforced; bad checkpoint refs are KEPT and flagged
+  // incomplete by validation (never silently dropped).
+  var notes = [];
+  var seedR = st.riddles;
+  TEAM_IDS.forEach(function(id){
+    st.teamPuzzles[id] = st.teamPuzzles[id] || {};
+    for(var s=1; s<=5; s++){
+      var cur = (parsed.teamPuzzles && parsed.teamPuzzles[id] && parsed.teamPuzzles[id][s]) || null;
+      var sr = seedR.filter(function(r){return r.seq===s;})[0];
+      if(cur && typeof cur==='object' && typeof cur.question==='string'){
+        st.teamPuzzles[id][s] = {
+          question:String(cur.question),
+          notes:String(cur.notes||''),
+          enabled:cur.enabled!==false,
+          checkpointId:String(cur.checkpointId||''),
+          qrTokenCustom:(typeof cur.qrTokenCustom==='string' && cur.qrTokenCustom ? cur.qrTokenCustom : null),
+          clues:[0,1,2].map(function(i){ var c=(cur.clues||[])[i]||{}; return {text:String(c.text||'')}; }),
+          updatedAt:(typeof cur.updatedAt==='number'?cur.updatedAt:Date.now())};
+      } else {
+        st.teamPuzzles[id][s] = {
+          question:sr?sr.question:'',
+          notes:'',
+          enabled:true,
+          checkpointId:sr?sr.checkpointId:'',
+          qrTokenCustom:null,
+          clues:(sr?sr.clues:[{text:''},{text:''},{text:''}]).map(function(c){return {text:c.text||''};}),
+          updatedAt:Date.now()};
+        if(cur!==null) notes.push(id+'-R'+s+': puzzle record invalid, reseeded (previous kept in backup)');
+        else if(!parsed.teamPuzzles) notes.push(id+'-R'+s+': seeded from shared template');
+      }
+    }
+  });
+  if(parsed.teamPuzzles) notes.push('team puzzles adopted (40-record model)');
+  // Teams: preserve valid records, ADD missing (TH-08), repair impossible ones.
+  TEAM_IDS.forEach(function(id){
+    if(parsed.teams[id] && typeof parsed.teams[id]==='object'){
+      var t = parsed.teams[id];
+      st.teams[id] = {name:t.name||TEAM_NAMES[id],status:t.status||'ACTIVE',verified:Array.isArray(t.verified)?t.verified.slice():[],
+        clues:t.clues||{},manualScore:t.manualScore|0,r5CompletedAt:(typeof t.r5CompletedAt==='number'?t.r5CompletedAt:null),
+        gps:t.gps||{lat:null,lng:null,atMs:null},lastVerified:t.lastVerified||null};
+      var before = JSON.stringify(st.teams[id].verified)+st.teams[id].r5CompletedAt;
+      repairTeamProgress(st, id, st.teams[id], notes);
+      if(JSON.stringify(st.teams[id].verified)+st.teams[id].r5CompletedAt!==before) notes.push(id+': repaired');
+    } else {
+      st.teams[id] = defaultTeams()[id];
+      notes.push(id+': added (new finalist slot)');
+    }
+  });
+  ['verifyEvents','audit','broadcasts'].forEach(function(k){ if(Array.isArray(parsed[k])) st[k]=parsed[k].slice(0,k==='audit'?300:1000); });
+  if(parsed.event && parsed.event.startMs) st.event = parsed.event;
+  if(typeof parsed.devMode==='boolean') st.devMode = parsed.devMode;
+  MC.state = st;
+  if(notes.length) audit('MIGRATION', 'State migrated safely: '+notes.join('; ')+'. Valid records preserved.');
+  persist();
+}
+/*MC-P1-END*/
+
+/* ---------------- rendering (reuses existing HUD DOM) ---------------- */
+function $(id){ return document.getElementById(id); }
+function toast(msg){ if(typeof showToast==='function') showToast(msg); }
+function gpsFreshness(team){
+  var gps = team && team.gps;
+  if (!gps || !Number.isFinite(gps.lat) || !Number.isFinite(gps.lng) ||
+      !Number.isFinite(gps.atMs) || gps.atMs <= 0) return 'unavailable';
+  return Date.now() - gps.atMs < 90000 ? 'live' : 'stale';
+}
+function gpsLabel(team){
+  var freshness = gpsFreshness(team);
+  if (freshness === 'unavailable') return 'GPS unavailable';
+  if (team.gps.simulated) return 'Simulated GPS';
+  var seen = fmtTime(team.gps.atMs);
+  if (!P27CampusMap.project(team.gps.lat, team.gps.lng)) return 'Outside map · last seen ' + seen;
+  return (freshness === 'live' ? 'GPS fix ' : 'Last seen ') + seen;
+}
+function lastVerifiedLabel(teamId){
+  var t = MC.state.teams[teamId];
+  if(!t.lastVerified) return 'Last Verified Checkpoint: —';
+  var cp = MC.state.checkpoints.filter(function(c){return c.id===t.lastVerified.cpId;})[0];
+  return 'Last Verified Checkpoint: '+(cp?cp.code+' ('+cp.name+')':t.lastVerified.cpId);
+}
+function riddleById(id){ return MC.state.riddles.filter(function(r){return r.id===id;})[0]; }
+function cpById(id){ return MC.state.checkpoints.filter(function(c){return c.id===id;})[0]; }
+function riddleValidation(r){
+  var errs = [];
+  if(!r.question || !r.question.trim()) errs.push('empty question');
+  if(!r.clues || r.clues.length!==3) errs.push('exactly 3 clues required');
+  else r.clues.forEach(function(c,i){ if(!c.text||!c.text.trim()) errs.push('clue '+(i+1)+' text missing'); if(!Number.isInteger(c.deduction)||c.deduction<0||c.deduction>20) errs.push('clue '+(i+1)+' deduction invalid (0–20)'); });
+  var cp = cpById(r.checkpointId);
+  if(!cp) errs.push('invalid checkpoint reference');
+  else if(cp.riddleId!==r.id) errs.push('checkpoint '+cp.id+' not linked back to '+r.id);
+  if(r.qrRequired && (!cp || !cp.qrToken)) errs.push('missing QR token association');
+  var dup = MC.state.riddles.filter(function(x){return x.seq===r.seq && x.id!==r.id;});
+  if(dup.length) errs.push('duplicate sequence number '+r.seq);
+  if(!Number.isInteger(r.seq)||r.seq<1) errs.push('invalid sequence number');
+  return errs;
+}
+function eventStarted(){ return MC.state.verifyEvents.length>0 || TEAM_IDS.some(function(id){return (MC.state.teams[id].verified||[]).length>0;}); }
+
+function renderOverview(){
+  var active = TEAM_IDS.filter(function(id){return MC.state.teams[id].status==='ACTIVE';}).length;
+  var done = TEAM_IDS.filter(function(id){return isComplete(id);}).length;
+  var cards = document.querySelectorAll('[data-purpose="stats-row"] > div');
+  if(cards[0]){
+    cards[0].querySelector('.text-xl').innerHTML = MC.state.config.totalTeams+' <span class="text-hud-muted text-sm font-normal">/ '+MC.state.config.totalTeams+'</span>';
+    var badge = cards[0].querySelector('.text-hud-green');
+    if(badge) badge.textContent = active+' ACTIVE • '+done+' DONE';
+  }
+  var prog = TEAM_IDS.reduce(function(a,id){var p=teamProgress(id);return a+p.solved;},0);
+  var tot = TEAM_IDS.length * progression().length;
+  var pct = tot?Math.round(100*prog/tot):0;
+  var kpi = $('kpi-riddle-solve-count');
+  var t = MC.state.teams[MC.selectedTeam];
+  if(t){ var p = teamProgress(MC.selectedTeam);
+    if(kpi) kpi.innerHTML = p.solved+' <span class="text-hud-muted text-sm font-normal">/ '+p.total+'</span>';
+    var bar = $('kpi-riddle-progress-bar'); if(bar) bar.style.width = (p.total?Math.round(100*p.solved/p.total):0)+'%';
+    var badge2 = $('kpi-riddle-team-badge'); if(badge2) badge2.textContent = MC.selectedTeam;
+  }
+  var foot = document.querySelector('footer [data-purpose], footer');
+  var fteams = document.querySelector('footer');
+  if(fteams){ fteams.innerHTML = fteams.innerHTML.replace(/TEAMS: <strong class="text-white">\d+\/\d+<\/strong>/,'TEAMS: <strong class="text-white">'+MC.state.config.totalTeams+'/'+MC.state.config.totalTeams+'</strong>'); }
+  var cps = MC.state.checkpoints.filter(function(c){return c.enabled;}).length;
+  if(fteams){ fteams.innerHTML = fteams.innerHTML.replace(/CHECKPOINTS: <strong class="text-white">\d+\/\d+<\/strong>/,'CHECKPOINTS: <strong class="text-white">'+cps+'/'+MC.state.checkpoints.length+'</strong>'); }
+  var gpsAny = TEAM_IDS.some(function(id){
+    var team = MC.state.teams[id];
+    return gpsFreshness(team) === 'live' && !team.gps.simulated;
+  });
+  var fg = $('footer-gps-status');
+  if(fg) fg.textContent = gpsAny ? 'LIVE FEED ACTIVE' : (MC.state.devMode ? 'DEV SIMULATION (NOT LIVE)' : 'UNAVAILABLE (NO LIVE FEED)');
+  void pct;
+}
+
+function renderRoster(){
+  var box = $('team-roster-list'); if(!box) return;
+  box.innerHTML = '';
+  TEAM_IDS.forEach(function(id,i){
+    var t = MC.state.teams[id], p = teamProgress(id);
+    var lv = t.lastVerified ? (cpById(t.lastVerified.cpId)||{code:'?'}).code : '—';
+    var row = document.createElement('div');
+    row.className = 'team-row grid grid-cols-12 items-center px-2 py-1.5 hover:bg-hud-cyan/10 cursor-pointer transition'+(id===MC.selectedTeam?' bg-hud-amber/10 border-l-2 border-hud-amber shadow-[0_0_15px_rgba(255,196,77,0.2)]':'');
+    row.id = 'row-'+id;
+    row.setAttribute('onclick',"selectTeam('"+id+"')");
+    var sel = id===MC.selectedTeam;
+    var location = MC.mapMode === 'current' ? gpsLabel(t) : (lv === '—' ? 'No scan' : lv);
+    row.innerHTML = '<span class="col-span-1 '+(sel?'text-hud-amber font-bold':'text-hud-muted')+'">'+(i+1)+'</span>'+
+      '<span class="col-span-3 font-bold '+(sel?'text-hud-amber':'text-hud-brightCyan')+'">'+esc(id)+(sel?' ★':'')+'</span>'+
+      '<span class="col-span-2"><span class="text-[9px] px-1.5 py-0.2 '+(t.status==='ACTIVE'?'bg-hud-green/15 text-hud-green border-hud-green/30':'bg-hud-panel text-hud-muted border-hud-borderCyan')+' border">'+esc(t.status)+'</span></span>'+
+      '<span class="col-span-3 '+(sel?'text-hud-amber':'text-hud-muted')+' text-[11px]" title="'+esc(lastVerifiedLabel(id)+' • '+gpsLabel(t))+'">'+esc(location)+'</span>'+
+      '<div class="col-span-3 flex items-center justify-end gap-1.5"><div class="w-12 bg-hud-deep h-1.5 rounded overflow-hidden border '+(sel?'border-hud-amber/30':'border-hud-cyan/20')+'"><div class="'+(sel?'bg-hud-amber':'bg-hud-cyan')+' h-full" style="width: '+(p.total?Math.round(100*p.solved/p.total):0)+'%;"></div></div><span class="text-[10px] '+(sel?'text-hud-amber font-bold':'text-hud-brightCyan')+'">'+p.solved+'/'+p.total+'</span></div>';
+    box.appendChild(row);
+  });
+}
+
+function renderTeamsTable(){
+  var tb = document.querySelector('#fullTeamsTable tbody'); if(!tb) return;
+  var syncBtn = document.querySelector('#view-teams button');
+  if(syncBtn && !syncBtn.dataset.mc && /SYNC/.test(syncBtn.textContent)){ syncBtn.dataset.mc='1'; syncBtn.setAttribute('onclick','MC_sync()'); }
+  tb.innerHTML = '';
+  TEAM_IDS.forEach(function(id){
+    var t = MC.state.teams[id], p = teamProgress(id), s = teamScore(id);
+    var nx = nextEligible(id);
+    var lv = t.lastVerified ? (cpById(t.lastVerified.cpId)||{code:'—',name:''}) : null;
+    var g = gpsFreshness(t);
+    var tr = document.createElement('tr');
+    tr.className = 'hover:bg-hud-cyan/5'+(id===MC.selectedTeam?' bg-hud-amber/10 border-l-2 border-hud-amber':'');
+    tr.innerHTML = '<td class="py-3 px-3 font-bold '+(id===MC.selectedTeam?'text-hud-amber':'text-hud-brightCyan')+'">'+esc(id)+'</td>'+
+      '<td class="py-3 px-3 text-white">'+esc(t.name)+'</td>'+
+      '<td class="py-3 px-3"><span class="px-2 py-0.5 text-[10px] '+(t.status==='ACTIVE'?'bg-hud-green/10 text-hud-green border border-hud-green/30':'bg-hud-panel text-hud-muted border border-hud-borderCyan')+'">'+esc(t.status)+'</span> <span class="text-[9px] '+(g==='live'?'text-hud-green':g==='stale'?'text-hud-amber':'text-hud-muted')+'">'+esc(gpsLabel(t))+'</span></td>'+
+      '<td class="py-3 px-3 text-hud-muted">Riddle '+(p.solved+1>p.total?p.total:p.solved+1)+' of '+p.total+(nx.cp&&!isComplete(id)?' (next: '+esc(nx.cp.code)+')':'')+(isComplete(id)?' — COMPLETE':'')+'</td>'+
+      '<td class="py-3 px-3 text-hud-cyan">'+p.solved+' / '+p.total+' • Last verified: '+esc(lv?lv.code+' @ '+fmtTime(t.lastVerified.atMs):'—')+(t.gps && t.gps.lat!=null?' • GPS '+t.gps.lat.toFixed(4)+','+t.gps.lng.toFixed(4)+' @ '+fmtTime(t.gps.atMs):'')+'</td>'+
+      '<td class="py-3 px-3 font-bold text-hud-brightCyan">'+s+' / '+MC.state.config.totalPoints+' pts</td>'+
+      '<td class="py-3 px-3 text-right space-x-1.5"><button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="MC_openScoreAdjust(\''+id+'\')">SCORE ±</button>'+
+      '<button class="px-2 py-1 bg-hud-panel border border-hud-cyan text-hud-cyan text-[10px]" onclick="MC_openManualVerify(\''+id+'\')">VERIFY…</button>'+
+      '<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam(\''+id+'\')">Locate</button></td>';
+    tb.appendChild(tr);
+  });
+  var sel = $('teamSelector');
+  if(sel){ sel.innerHTML = TEAM_IDS.map(function(id){return '<option value="'+id+'"'+(id===MC.selectedTeam?' selected':'')+'>'+id+' — '+esc(MC.state.teams[id].name)+'</option>';}).join(''); }
+}
+
+function markerPosition(team) {
+  if (MC.mapMode === 'current') {
+    return gpsFreshness(team) === 'unavailable' ? null : P27CampusMap.project(team.gps.lat, team.gps.lng);
+  }
+  var cp = team && team.lastVerified && cpById(team.lastVerified.cpId);
+  return cp ? { xPct: cp.xPct, yPct: cp.yPct } : null;
+}
+
+function placeMarker(marker, pos) {
+  marker.style.left = pos.xPct + '%';
+  marker.style.top = pos.yPct + '%';
+}
+
+function layoutCampusMap() {
+  var viewport = $('campus-map-wrapper'), image = $('campus-map-image');
+  var layer = $('team-pins-container');
+  if (!image.naturalWidth || !viewport.clientWidth || !viewport.clientHeight) return;
+  var box = P27CampusMap.containedImage(
+    viewport.clientWidth, viewport.clientHeight, image.naturalWidth, image.naturalHeight);
+  Object.assign(layer.style, {
+    left: box.left + 'px', top: box.top + 'px',
+    width: box.width + 'px', height: box.height + 'px'
+  });
+}
+
+function updateCampusMapStatus(positions) {
+  var status = $('campus-map-status');
+  var count = positions.length;
+  var text = count + '/' + TEAM_IDS.length + ' teams with a verified checkpoint';
+  if (MC.mapMode === 'current') {
+    var live = positions.filter(function (id) {
+      var t = MC.state.teams[id];
+      return !t.gps.simulated && gpsFreshness(t) === 'live';
+    }).length;
+    var simulated = positions.filter(function (id) { return MC.state.teams[id].gps.simulated; }).length;
+    text = live + '/' + TEAM_IDS.length + ' live';
+    if (count - live - simulated) text += ' · ' + (count - live - simulated) + ' last seen';
+    if (simulated) text += ' · ' + simulated + ' simulated';
+    text += ' · approximate GPS';
+  }
+  if (status.textContent !== text) status.textContent = text;
+}
+
+function renderTeamMarkers() {
+  var wrap = $('team-pins-container');
+  var ring = $('squad-radar-ring');
+  var positions = [];
+  var checkpointGroups = {};
+  if (MC.mapMode === 'checkpoint') TEAM_IDS.forEach(function (id) {
+    var pos = markerPosition(MC.state.teams[id]);
+    if (!pos) return;
+    var key = pos.xPct + ',' + pos.yPct;
+    (checkpointGroups[key] || (checkpointGroups[key] = [])).push(id);
+  });
+  TEAM_IDS.forEach(function (id) {
+    var team = MC.state.teams[id], pos = markerPosition(team);
+    var pin = $('marker-' + id);
+    if (!pos) {
+      if (pin) pin.remove();
+      return;
+    }
+    positions.push(id);
+    if (!pin) {
+      pin = document.createElement('button');
+      pin.id = 'marker-' + id;
+      pin.type = 'button';
+      pin.addEventListener('click', function () { mcSelectTeam(id); });
+      wrap.appendChild(pin);
+    }
+    var selected = id === MC.selectedTeam;
+    var status = MC.mapMode === 'current'
+      ? (team.gps.simulated ? 'simulated' : gpsFreshness(team)) : 'checkpoint';
+    var label = MC.mapMode === 'current' ? gpsLabel(team) : lastVerifiedLabel(id);
+    pin.className = 'team-marker-pin absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer pointer-events-auto ' +
+      (selected ? 'z-30' : 'z-20');
+    pin.dataset.locationStatus = status;
+    pin.style.pointerEvents = 'none';
+    pin.style.transition = MC.mapMode === 'current' ? 'top .5s, left .5s' : '';
+    placeMarker(pin, pos);
+    pin.title = label;
+    pin.setAttribute('aria-label', id + ' · ' + label);
+    var dot = status === 'live' ? '<span class="w-1.5 h-1.5 rounded-full bg-hud-green"></span>'
+      : status === 'stale' || status === 'simulated'
+        ? '<span class="w-1.5 h-1.5 rounded-full bg-hud-amber"></span>' : '';
+    var group = checkpointGroups[pos.xPct + ',' + pos.yPct] || [id];
+    var offset = (group.indexOf(id) - (group.length - 1) / 2) * 28;
+    pin.innerHTML = (offset ? '<span aria-hidden="true" style="position:absolute;pointer-events:none;left:50%;top:50%;width:1px;background:' + TEAM_COLORS[id] + ';height:' + Math.abs(offset) + 'px;transform:translateY(' + Math.min(0, offset) + 'px)"></span>' : '') +
+      '<span data-team-label="' + id + '" style="position:relative;pointer-events:auto;border-color:' + (selected ? '' : TEAM_COLORS[id]) + ';transform:translateY(' + offset + 'px)" class="flex items-center gap-1 whitespace-nowrap bg-[#041019]/90 border px-2 py-0.5 rounded text-[10px] font-mono font-bold ' +
+      (selected ? 'border-hud-amber text-hud-amber' : 'text-hud-brightCyan') +
+      '">' + dot + esc(id) +
+      (status === 'stale' ? ' · Last seen' : status === 'simulated' ? ' · Sim' : '') + '</span>';
+  });
+  var pos = markerPosition(MC.state.teams[MC.selectedTeam]);
+  ring.classList.toggle('hidden', !pos);
+  if (pos) placeMarker(ring, pos);
+  updateCampusMapStatus(positions);
+}
+
+function renderMarkers(){
+  var wrap = $('team-pins-container');
+  renderTeamMarkers();
+  wrap.querySelectorAll('.cp-marker').forEach(function (marker) { marker.remove(); });
+  MC.state.checkpoints.forEach(function(c){
+    var d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'cp-marker absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer pointer-events-auto z-10';
+    placeMarker(d, c);
+    d.title = c.code+' — '+c.name+(c.enabled?'':' (DISABLED)');
+    d.addEventListener('click', function () { MC_previewCheckpoint(c.id); });
+    d.innerHTML = '<div class="w-3 h-3 rotate-45 border '+(c.enabled?'border-hud-cyan bg-hud-cyan/30':'border-hud-muted bg-hud-panel')+'"></div><div class="text-[8px] font-mono '+(c.enabled?'text-hud-cyan':'text-hud-muted')+' text-center">'+esc(c.code)+'</div>';
+    wrap.appendChild(d);
+  });
+}
+
+function setMapMode(mode) {
+  MC.mapMode = mode === 'current' ? 'current' : 'checkpoint';
+  $('map-mode-checkpoint').setAttribute('aria-pressed', String(MC.mapMode === 'checkpoint'));
+  $('map-mode-current').setAttribute('aria-pressed', String(MC.mapMode === 'current'));
+  renderTeamMarkers();
+  renderRoster();
+  if (MC.mapTeamDetails && !$('map-telemetry-overlay').classList.contains('hidden')) renderMapTeamDetails();
+}
+function leaderboard(){
+  return TEAM_IDS.map(function(id){
+    var t = MC.state.teams[id], p = teamProgress(id);
+    var clues = 0, ded = 0;
+    Object.keys(t.clues||{}).forEach(function(k){ (t.clues[k]||[]).forEach(function(n){ clues++; var r=MC.state.riddles.filter(function(x){return x.seq===+k;})[0]; ded += r&&r.clues[n-1]?(r.clues[n-1].deduction|0):0; }); });
+    return {id:id,name:t.name,score:teamScore(id),solved:p.solved,total:p.total,clues:clues,ded:ded,
+      lastAt: t.lastVerified?t.lastVerified.atMs:null, doneAt: t.r5CompletedAt||null};
+  }).sort(function(a,b){
+    if(b.score!==a.score) return b.score-a.score;
+    if(a.doneAt&&b.doneAt) return a.doneAt-b.doneAt; // earlier actual R5 first; never fabricated
+    if(a.doneAt) return -1; if(b.doneAt) return 1;
+    return a.id<b.id?-1:1;
+  });
+}
+function renderLeaderboard(){
+  var box = $('leaderboard-list'); if(!box) return;
+  var auditBtn = document.querySelector('#view-leaderboard button');
+  if(auditBtn && !auditBtn.dataset.mc && /TIE-BREAK/.test(auditBtn.textContent)){ auditBtn.dataset.mc='1'; auditBtn.setAttribute('onclick','MC_auditTiebreak()'); }
+  box.innerHTML='';
+  leaderboard().forEach(function(e,i){
+    var top = i===0;
+    var row = document.createElement('div');
+    if(i<3){
+      row.className = 'p-3 hud-box flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 '+(top?'bg-hud-amber/15 border border-hud-amber shadow-[0_0_15px_rgba(255,196,77,0.2)]':'bg-hud-panel border border-hud-borderCyan/60');
+      row.innerHTML = '<div class="flex items-center gap-3"><span class="w-8 h-8 rounded-full flex items-center justify-center text-sm '+(top?'bg-hud-amber text-black font-display font-black':'bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan font-display font-bold')+'">'+(i+1)+'</span>'+
+        '<div><div class="font-display font-bold text-base flex items-center gap-2 '+(top?'text-hud-amber':'text-white')+'">'+esc(e.id)+' // '+esc(e.name).toUpperCase()+(top?'<span class="text-[10px] px-1.5 py-0.2 bg-hud-amber text-black font-mono font-bold">LEADING</span>':'')+'</div>'+
+        '<div class="text-[11px] text-hud-muted">Checkpoints: '+e.solved+'/'+e.total+' · Clues Used: '+e.clues+(e.clues?' (-'+e.ded+' pts)':'')+' · Last Scan: '+esc(fmtTime(e.lastAt))+'</div></div></div>'+
+        '<div class="text-right sm:self-auto self-end"><div class="text-xl font-display font-black '+(top?'text-hud-amber text-glow-amber':'text-hud-brightCyan')+'">'+e.score+' <span class="text-xs font-mono font-normal text-hud-muted">/ '+MC.state.config.totalPoints+' PTS</span></div>'+
+        '<div class="text-[10px] '+(top?'text-hud-green font-bold':'text-hud-muted')+'">'+(e.doneAt?'COMPLETED '+esc(fmtTime(e.doneAt)):'SPLIT: '+esc(fmtTime(e.lastAt)))+'</div></div>';
+    } else {
+      row.className = 'p-2.5 bg-hud-deep border border-hud-borderCyan/20 flex items-center justify-between';
+      row.innerHTML = '<span class="text-hud-muted">'+(i+1)+'. '+esc(e.id)+' ('+esc(e.name)+')'+(e.doneAt?' — COMPLETED '+esc(fmtTime(e.doneAt)):'')+'</span><span class="font-bold text-hud-brightCyan">'+e.score+' / '+MC.state.config.totalPoints+' pts</span>';
+    }
+    box.appendChild(row);
+  });
+}
+/*MC-P2-END*/
+
+/* ---------------- riddles / checkpoints / audit / stream / settings ---------------- */
+function cpScannedBy(cpId){ var n=0; TEAM_IDS.forEach(function(id){ if((MC.state.teams[id].verified||[]).indexOf(cpId)>=0) n++; }); return n; }
+function riddleAttempted(riddleId){
+  var r = riddleById(riddleId); if(!r) return false;
+  var hit = false;
+  TEAM_IDS.forEach(function(id){ var t=MC.state.teams[id];
+    if((t.verified||[]).indexOf(r.checkpointId)>=0) hit=true;
+    if(t.clues && t.clues[r.seq] && t.clues[r.seq].length) hit=true; });
+  if(MC.state.verifyEvents.some(function(e){return e.cpId===r.checkpointId;})) hit=true;
+  return hit;
+}
+function cpUsedBy(cpId){
+  var out = [];
+  TEAM_IDS.forEach(function(id){ for(var s=1;s<=5;s++){ var tp=tpFor(id,s); if(tp && tp.checkpointId===cpId) out.push(teamPuzzleId(id,s)); } });
+  return out;
+}
+function puzzleAttempted(teamId, seq){
+  var tp = tpFor(teamId, seq); if(!tp) return false;
+  var t = MC.state.teams[teamId];
+  if((t.verified||[]).indexOf(tp.checkpointId)>=0) return true;
+  if(t.clues && t.clues[seq] && t.clues[seq].length) return true;
+  if(MC.state.verifyEvents.some(function(e){return e.teamId===teamId && e.seq===seq;})) return true;
+  return false;
+}
+function renderRiddles(){
+  var grid = $('riddle-grid'); if(!grid) return;
+  // Header action: placeholder RE-ENCRYPT becomes real VALIDATE-40.
+  var header = grid.parentNode ? grid.parentNode.querySelector('button') : null;
+  if(header && !header.dataset.mc){
+    header.dataset.mc='1'; header.textContent='VALIDATE 40'; header.setAttribute('onclick','MC_validateAll()');
+  }
+  // Level 1: team selector tabs (existing pill styling).
+  var tabs = $('riddle-team-tabs');
+  if(!tabs){
+    tabs = document.createElement('div');
+    tabs.id = 'riddle-team-tabs';
+    tabs.className = 'flex flex-wrap gap-1.5';
+    grid.parentNode.insertBefore(tabs, grid);
+  }
+  tabs.innerHTML = '';
+  var note = document.createElement('div');
+  note.className = 'w-full text-[10px] font-mono text-hud-muted';
+  note.textContent = 'SELECT TEAM // each team owns an independent R1–R5 set (40 puzzles total)';
+  tabs.appendChild(note);
+  TEAM_IDS.forEach(function(id, i){
+    var b = document.createElement('button');
+    var sel = (MC.riddleTeam===id);
+    b.className = 'px-2.5 py-1.5 text-[11px] font-mono font-bold rounded transition '+(sel?'bg-hud-amber/20 border border-hud-amber text-hud-amber shadow-[0_0_6px_#FFC44D]':'bg-hud-panel border border-hud-cyan/40 hover:border-hud-cyan text-hud-brightCyan');
+    b.textContent = 'TEAM '+(i+1)+' — '+id;
+    b.setAttribute('onclick',"MC_selectRiddleTeam('"+id+"')");
+    tabs.appendChild(b);
+  });
+  var inc = incompleteCount();
+  if(inc){
+    var w = document.createElement('div');
+    w.className = 'w-full text-[11px] font-mono text-hud-amber border border-hud-amber/50 p-2';
+    w.textContent = 'INCOMPLETE CONFIGURATION: '+inc+' of 40 puzzles need attention (question, checkpoint, or QR token). Event is not fully configured.';
+    tabs.appendChild(w);
+  }
+  // Level 2: the selected team's five puzzles.
+  grid.innerHTML='';
+  var teamId = MC.riddleTeam && MC.state.teams[MC.riddleTeam] ? MC.riddleTeam : TEAM_IDS[0];
+  MC.riddleTeam = teamId;
+  for(var seq=1; seq<=5; seq++){
+    (function(s){
+      var tp = tpFor(teamId, s);
+      var card = document.createElement('div');
+      if(!tp){
+        card.className='hud-box bg-hud-surface border border-hud-danger/50 p-4 glow-cyan';
+        card.textContent = teamPuzzleId(teamId,s)+' — missing record (restore from backup).';
+        grid.appendChild(card); return;
+      }
+      var cp = cpById(tp.checkpointId);
+      var errs = teamPuzzleValidation(teamId, s);
+      var shared = cpUsedBy(tp.checkpointId).filter(function(x){return x!==teamPuzzleId(teamId,s);});
+      var tok = effectiveToken(teamId, s);
+      var t = MC.state.teams[teamId];
+      var solved = cp && (t.verified||[]).indexOf(cp.id)>=0;
+      card.className='hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-3 glow-cyan'+(tp.enabled!==false?'':' opacity-70');
+      var clueHtml = (tp.clues||[]).map(function(c,i){
+        return '<div class="bg-hud-deep p-2 border border-hud-borderCyan/20"><span class="text-hud-muted block text-[9px]">CLUE '+(i+1)+' PENALTY</span><span class="text-hud-danger font-bold">-'+MC.state.config.clueDeductions[i]+' PTS</span><div class="text-[10px] text-white/70 truncate" title="'+esc(c.text)+'">'+esc(c.text||'(empty)')+'</div></div>';}).join('');
+      card.innerHTML =
+        '<div class="flex items-center justify-between border-b border-hud-borderCyan/30 pb-2"><span class="font-display font-bold text-hud-brightCyan text-sm">'+esc(teamPuzzleId(teamId,s))+'</span>'+
+        '<span class="text-[10px] font-mono px-2 py-0.5 border '+(errs.length?'bg-hud-danger/10 text-hud-danger border-hud-danger/40':solved?'bg-hud-green/10 text-hud-green border-hud-green/30':'bg-hud-cyan/10 text-hud-cyan border-hud-cyan/40')+'">'+(tp.enabled===false?'DISABLED':errs.length?'INCOMPLETE':solved?'SOLVED':'READY')+'</span></div>'+
+        '<p class="text-xs font-mono text-white/90 italic bg-hud-deep/80 p-2.5 border-l-2 border-hud-cyan">'+esc(tp.question||'(no question yet)')+'</p>'+
+        '<div class="grid grid-cols-3 gap-2 text-[11px] font-mono">'+clueHtml+'</div>'+
+        '<div class="text-xs font-mono"><span class="text-hud-muted">Checkpoint: <strong class="text-hud-brightCyan">'+esc(cp?cp.name+' ('+cp.code+')':'— unlinked —')+'</strong></span>'+
+        (shared.length?'<div class="text-[10px] text-hud-amber">SHARED WITH: '+esc(shared.join(', '))+' (edits here never touch their questions/tokens)</div>':'<div class="text-[10px] text-hud-muted">Exclusive to this puzzle.</div>')+'</div>'+
+        '<div class="text-[11px] font-mono '+(tok?'text-hud-green':'text-hud-danger')+'">QR: '+(tok?(tp.qrTokenCustom?'CUSTOM TOKEN CONFIGURED (hidden)':'SHARED CHECKPOINT TOKEN (hidden)'):'MISSING — configure to complete setup')+'</div>'+
+        '<div class="flex items-center justify-between pt-1 text-xs font-mono"><span class="text-hud-muted">'+(solved?'Verified '+esc(fmtTime(t.lastVerified&&t.lastVerified.cpId===(cp&&cp.id)?t.lastVerified.atMs:null)):'Not yet verified')+'</span>'+
+        '<span class="space-x-1.5"><button class="px-2.5 py-1 bg-hud-panel border border-hud-cyan hover:bg-hud-cyan/20 text-hud-cyan text-[11px]" onclick="MC_openTeamPuzzleEditor(\''+teamId+'\','+s+')">EDIT</button>'+
+        '<button class="px-2.5 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-amber text-hud-muted text-[11px]" onclick="MC_toggleTeamPuzzle(\''+teamId+'\','+s+')">'+(tp.enabled!==false?'DISABLE':'ENABLE')+'</button></span></div>'+
+        (errs.length?'<div class="text-[10px] font-mono text-hud-danger">INVALID: '+esc(errs.join('; '))+'</div>':'');
+      grid.appendChild(card);
+    })(seq);
+  }
+}
+function MC_selectRiddleTeam(teamId){
+  if(!MC.state.teams[teamId]) return;
+  MC.riddleTeam = teamId;
+  renderRiddles();
+}
+function renderCheckpoints(){
+  var grid = $('checkpoint-grid'); if(!grid) return;
+  var headBtn = grid.parentNode ? grid.parentNode.querySelector('button') : null;
+  if(headBtn && !headBtn.dataset.mc){ headBtn.dataset.mc='1'; headBtn.textContent='VERIFY… (AUDITED)'; headBtn.setAttribute('onclick','MC_openManualVerify(null)'); }
+  grid.innerHTML='';
+  MC.state.checkpoints.forEach(function(c){
+    var r = riddleById(c.riddleId);
+    var n = cpScannedBy(c.id);
+    var users = cpUsedBy(c.id);
+    var card = document.createElement('div');
+    card.className='hud-box bg-hud-surface border border-hud-borderCyan p-3.5 space-y-2 glow-cyan'+(c.enabled?'':' opacity-70');
+    card.innerHTML =
+      '<div class="flex items-center justify-between"><span class="font-bold text-hud-brightCyan">CHECKPOINT '+esc(c.code)+'</span>'+
+      '<span class="text-[9px] px-1.5 py-0.5 border '+(c.enabled?'bg-hud-green/10 text-hud-green border-hud-green/30':'bg-hud-panel text-hud-muted border-hud-borderCyan')+'">'+(c.enabled?'ONLINE':'DISABLED')+'</span></div>'+
+      '<div class="text-hud-muted text-[11px]">'+esc(c.name)+'</div>'+
+      '<div class="text-[10px] text-hud-muted">Linked: '+esc(r?('Riddle '+r.seq+' — '+r.title):'— unlinked —')+' • '+(c.scope?esc('TEAM '+c.scope):'SHARED')+' • Map: '+c.xPct.toFixed(1)+'%, '+c.yPct.toFixed(1)+'% (image-relative)</div>'+
+      '<div class="text-[10px] '+(users.length>1?'text-hud-amber':'text-hud-muted')+'">Used by: '+esc(users.length?users.join(', '):'—')+'</div>'+
+      '<div class="text-[10px] text-hud-cyan">Verified by: '+n+' of '+TEAM_IDS.length+' teams • QR '+(c.qrToken?'configured (hidden)':'MISSING')+'</div>'+
+      '<div class="grid grid-cols-3 gap-1.5"><button class="py-1.5 bg-hud-panel hover:bg-hud-cyan/15 border border-hud-borderCyan text-hud-cyan text-[11px] font-bold" onclick="MC_openCheckpointEditor(\''+c.id+'\')">EDIT</button>'+
+      '<button class="py-1.5 bg-hud-panel hover:bg-hud-cyan/15 border border-hud-borderCyan text-hud-cyan text-[11px]" onclick="MC_previewCheckpoint(\''+c.id+'\')">PREVIEW</button>'+
+      '<button class="py-1.5 bg-hud-panel hover:border-hud-amber border border-hud-borderCyan text-hud-muted text-[11px]" onclick="MC_toggleCheckpoint(\''+c.id+'\')">'+(c.enabled?'DISABLE':'ENABLE')+'</button></div>';
+    grid.appendChild(card);
+  });
+  var add = document.createElement('button');
+  add.className='hud-box bg-hud-panel border border-dashed border-hud-cyan/50 p-3.5 text-hud-cyan font-mono text-xs hover:bg-hud-cyan/10';
+  add.textContent='+ ADD CHECKPOINT'; add.setAttribute('onclick','MC_openCheckpointEditor(null)');
+  grid.appendChild(add);
+}
+function renderAudit(){
+  var box = $('auditLogContainer'); if(!box) return;
+  box.innerHTML='';
+  if(!MC.state.audit.length){
+    var e=document.createElement('div'); e.className='p-2 bg-hud-deep border-l-2 border-hud-borderCyan text-hud-muted'; e.textContent='No audit records yet.'; box.appendChild(e); return;
+  }
+  MC.state.audit.slice(0,120).forEach(function(a){
+    var safe = String(a.detail||'').replace(/PERCEPTRON27-[A-Z0-9-]+/g,'[QR TOKEN REDACTED]').replace(/P27-[A-Z0-9-]+/g,'[QR TOKEN REDACTED]');
+    var d=document.createElement('div');
+    d.className='p-2 bg-hud-deep border-l-2 border-hud-cyan flex items-center justify-between';
+    d.innerHTML='<div><span class="text-hud-muted">['+esc(fmtTime(a.atMs))+' UTC]</span><span class="text-hud-brightCyan font-bold ml-2">'+esc(a.action)+':</span><span class="text-white ml-1"></span></div><span class="text-[10px] text-hud-green font-bold">'+esc(a.actor||'')+'</span>';
+    d.querySelector('.text-white').textContent = safe;
+    box.appendChild(d);
+  });
+}
+function renderStream(){
+  var s = $('events-stream-list'); if(!s) return;
+  s.innerHTML='';
+  var items = [];
+  MC.state.verifyEvents.slice(0,6).forEach(function(e){ items.push({t:e.atMs,html:null,text:e.teamId+' verified '+e.cpCode+' ('+e.via+(e.override?', override':'')+')',badge:'+'+e.delta+' pts',green:true}); });
+  MC.state.broadcasts.slice(0,3).forEach(function(b){ items.push({t:b.atMs,html:null,text:'ANNOUNCEMENT: '+b.text,badge:b.priority||'ALERT',green:false}); });
+  if(!items.length){
+    var d=document.createElement('div');
+    d.className='p-2 border border-hud-borderCyan/30 text-hud-muted bg-hud-panel/70 hud-box';
+    d.textContent='No verified events yet — awaiting team scans. (Simulated demo entries removed.)';
+    s.appendChild(d); return;
+  }
+  items.sort(function(a,b){return b.t-a.t;}).forEach(function(it){
+    var row=document.createElement('div');
+    row.className='flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box';
+    var left=document.createElement('div'); left.className='flex items-center gap-2';
+    var ts=document.createElement('span'); ts.className='text-hud-muted text-[10px]'; ts.textContent=fmtTime(it.t);
+    var dot=document.createElement('span'); dot.className='font-bold '+(it.green?'text-hud-green':'text-hud-amber'); dot.textContent='●';
+    var tx=document.createElement('span'); tx.className='text-white'; tx.textContent=it.text;
+    left.appendChild(ts); left.appendChild(dot); left.appendChild(tx);
+    var bd=document.createElement('span');
+    bd.className='font-bold text-[11px] px-1.5 py-0.2 '+(it.green?'text-hud-green bg-hud-green/10 border border-hud-green/30':'text-hud-amber bg-hud-amber/10 border border-hud-amber/30');
+    bd.textContent=it.badge;
+    row.appendChild(left); row.appendChild(bd);
+    s.appendChild(row);
+  });
+}
+/*MC-P3A-END*/
+
+/* ---------------- organiser editor framework ---------------- */
+var editorSave = null;
+function MC_closeEditor(){ var m=$('modal-editor'); if(m) m.classList.add('hidden'); var h=$('map-edit-hint'); if(h) h.classList.add('hidden'); MC.editingCp=null; editorSave=null; }
+function MC_openEditor(title, warning, bodyHTML, onSave){
+  $('editor-title').textContent = title;
+  var w = $('editor-warning');
+  if(warning){ w.textContent = warning; w.classList.remove('hidden'); } else { w.classList.add('hidden'); }
+  $('editor-body').innerHTML = bodyHTML;
+  editorSave = onSave;
+  $('modal-editor').classList.remove('hidden');
+}
+function MC_saveEditor(){ if(editorSave) editorSave(); }
+function edVal(id){ var n=$(id); return n ? n.value : ''; }
+function edChecked(id){ var n=$(id); return n ? !!n.checked : false; }
+function field(lbl, inner){ return '<div><label class="block text-hud-muted mb-1">'+esc(lbl)+'</label>'+inner+'</div>'; }
+function inp(id, val, extra){ return '<input id="'+id+'" value="'+esc(val)+'" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded focus:outline-none focus:border-hud-cyan" '+(extra||'')+'/>'; }
+
+function MC_openRiddleEditor(riddleId){
+  var r = riddleId ? riddleById(riddleId) : {id:'R'+Date.now().toString(36).toUpperCase(),seq:MC.state.riddles.length+1,title:'',question:'',clues:[{text:'',deduction:2},{text:'',deduction:3},{text:'',deduction:5}],checkpointId:(MC.state.checkpoints[0]||{}).id,enabled:true,qrRequired:true};
+  var isNew = !riddleId;
+  var attempted = !isNew && riddleAttempted(r.id) && eventStarted();
+  var cpOpts = MC.state.checkpoints.map(function(c){return '<option value="'+c.id+'"'+(c.id===r.checkpointId?' selected':'')+'>'+esc(c.code+' — '+c.name)+'</option>';}).join('');
+  MC_openEditor(isNew?'ADD RIDDLE':'EDIT RIDDLE '+esc(r.id),
+    'SHARED TEMPLATE (seed for the 40 team puzzles) — editing here does NOT change any team’s TH-xx-Rx puzzle; use the Riddle-section team tabs for that. '+
+    (attempted?'WARNING: event has started and teams have attempted this riddle. Changes apply to FUTURE verifications only — recorded scores/history are never rewritten.':'')+
+    (MC.state.riddles.length!==5||isNew?' NOTE: event default is 5 riddles; saving a different count changes progression length.':''),
+    field('Title', inp('ed-title', r.title))+
+    field('Sequence number', inp('ed-seq', r.seq, 'type="number" min="1" max="20"'))+
+    '<div><label class="block text-hud-muted mb-1">Question text</label><textarea id="ed-question" rows="3" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded focus:outline-none focus:border-hud-cyan">'+esc(r.question)+'</textarea></div>'+
+    [0,1,2].map(function(i){return '<div class="grid grid-cols-4 gap-2">'+
+      '<div class="col-span-3"><label class="block text-hud-muted mb-1">Clue '+(i+1)+' text</label><textarea id="ed-clue'+i+'" rows="2" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+esc(r.clues[i]?r.clues[i].text:'')+'</textarea></div>'+
+      '<div><label class="block text-hud-muted mb-1">Penalty</label><input id="ed-ded'+i+'" type="number" min="0" max="20" value="'+(r.clues[i]?r.clues[i].deduction:[2,3,5][i])+'" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded"/></div></div>';}).join('')+
+    field('Linked checkpoint', '<select id="ed-cp" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+cpOpts+'</select>')+
+    '<label class="flex items-center gap-2"><input type="checkbox" id="ed-enabled"'+(r.enabled?' checked':'')+'/> Enabled</label>'+
+    '<label class="flex items-center gap-2"><input type="checkbox" id="ed-qr"'+(r.qrRequired?' checked':'')+'/> QR verification required</label>'+
+    (attempted?'<label class="flex items-center gap-2 text-hud-amber"><input type="checkbox" id="ed-confirm"/> I understand teams are already playing</label>':''),
+    function(){
+      var cand = {id:r.id, seq:parseInt(edVal('ed-seq'),10), title:edVal('ed-title').trim(), question:edVal('ed-question'),
+        clues:[0,1,2].map(function(i){return {text:edVal('ed-clue'+i), deduction:parseInt(edVal('ed-ded'+i),10)};}),
+        checkpointId:edVal('ed-cp'), enabled:edChecked('ed-enabled'), qrRequired:edChecked('ed-qr')};
+      if(!cand.title){ toast('Validation failed: title required.'); return; }
+      var errs = riddleValidation(cand);
+      if(errs.length){ toast('Validation failed: '+errs.join('; ')); return; }
+      if(attempted && !edChecked('ed-confirm')){ toast('Confirm the mid-event warning to save.'); return; }
+      if(isNew){
+        if(MC.state.riddles.some(function(x){return x.id===cand.id;})) cand.id = 'R'+cand.seq+'X';
+        MC.state.riddles.push(cand);
+        var cp = cpById(cand.checkpointId); if(cp) cp.riddleId = cand.id;
+        audit('RIDDLE_CREATE', cand.id+' created (seq '+cand.seq+').');
+      } else {
+        var old = riddleById(r.id);
+        var oldCp = old.checkpointId;
+        Object.keys(cand).forEach(function(k){ old[k]=cand[k]; });
+        if(oldCp!==cand.checkpointId){
+          var oc = cpById(oldCp); if(oc && oc.riddleId===r.id){/* keep history; unlink */}
+          var nc = cpById(cand.checkpointId); if(nc) nc.riddleId = r.id;
+        }
+        audit('RIDDLE_EDIT', r.id+' edited (scores/history preserved).');
+      }
+      persist(); MC_closeEditor(); renderAll(); toast(isNew?'Riddle created.':'Riddle saved — past scores untouched.');
+    });
+}
+function MC_toggleRiddle(id){
+  var r = riddleById(id); if(!r) return;
+  if(r.enabled && riddleAttempted(id) && eventStarted()){
+    MC_openEditor((r.enabled?'DISABLE ':'ENABLE ')+id, 'WARNING: teams have attempted this riddle. Disabling changes progression for unfinished teams.',
+      '<p>Confirm '+(r.enabled?'disabling':'enabling')+' '+esc(id)+'?</p><label class="flex items-center gap-2"><input type="checkbox" id="ed-confirm"/> Confirm</label>',
+      function(){ if(!edChecked('ed-confirm')){toast('Confirmation required.');return;} r.enabled=!r.enabled; audit('RIDDLE_EDIT', id+(r.enabled?' enabled.':' disabled (mid-event).')); persist(); MC_closeEditor(); renderAll(); });
+    return;
+  }
+  r.enabled=!r.enabled; audit('RIDDLE_EDIT', id+(r.enabled?' enabled.':' disabled.')); persist(); renderAll();
+}
+/* ---- per-team puzzle editor: TH-01-R1 … TH-08-R5 ----
+ * Saves ONLY this team's record. Question/notes/clues/checkpoint/token edits
+ * never touch other teams, recorded scores, verified checkpoints, or the
+ * R5 timestamp (events are immutable snapshots). */
+function MC_openTeamPuzzleEditor(teamId, seq){
+  var tp = tpFor(teamId, seq);
+  if(!tp){ toast('Missing puzzle record '+teamPuzzleId(teamId,seq)+' — restore from backup.'); return; }
+  var attempted = puzzleAttempted(teamId, seq) && eventStarted();
+  var solved = (function(){ var cp=cpById(tp.checkpointId); return cp && (MC.state.teams[teamId].verified||[]).indexOf(cp.id)>=0; })();
+  var cpOpts = MC.state.checkpoints.map(function(c){
+    var users = cpUsedBy(c.id).filter(function(x){return x!==teamPuzzleId(teamId,seq);});
+    return '<option value="'+c.id+'"'+(c.id===tp.checkpointId?' selected':'')+'>'+esc(c.code+' — '+c.name+(c.enabled?'':' (DISABLED)')+(users.length?' [shared: '+users.length+']':''))+'</option>';
+  }).join('');
+  var shared = cpUsedBy(tp.checkpointId).filter(function(x){return x!==teamPuzzleId(teamId,seq);});
+  MC_openEditor('EDIT '+esc(teamPuzzleId(teamId,seq)),
+    (solved?'SAFE POLICY: this puzzle is already SOLVED by '+teamId+' — edits apply to configuration only; the recorded verification, score, and timestamps are immutable and will NOT change.':'')+
+    (attempted&&!solved?'WARNING: '+teamId+' has started this puzzle (clue/activity recorded). Changing checkpoint/QR mid-attempt requires confirmation.':'')+
+    (shared.length?' NOTE: checkpoint is shared with '+shared.join(', ')+'. Name/position/token changes there affect those puzzles too — use a team-specific checkpoint for full independence.':''),
+    field('Puzzle question / riddle text', '<textarea id="ed-question" rows="3" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded focus:outline-none focus:border-hud-cyan">'+esc(tp.question)+'</textarea>')+
+    field('Organiser notes (internal, never sent to teams)', '<textarea id="ed-notes" rows="2" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+esc(tp.notes||'')+'</textarea>')+
+    [0,1,2].map(function(i){
+      return field('Clue '+(i+1)+' text (penalty −'+MC.state.config.clueDeductions[i]+' pts, fixed)', '<textarea id="ed-clue'+i+'" rows="2" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+esc((tp.clues[i]||{}).text||'')+'</textarea>');}).join('')+
+    field('Linked checkpoint', '<select id="ed-cp" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+cpOpts+'</select>')+
+    '<button class="px-3 py-1.5 border border-hud-cyan text-hud-cyan text-xs" onclick="MC_newTeamCheckpoint(\''+teamId+'\','+seq+')">＋ NEW TEAM CHECKPOINT</button>'+
+    field('QR token — custom for THIS puzzle (empty = use checkpoint token; hidden in audit)',
+      '<div class="flex gap-2"><input id="ed-token" type="password" value="'+esc(tp.qrTokenCustom||'')+'" placeholder="(using shared checkpoint token)" class="flex-1 bg-hud-deep border border-hud-borderCyan text-white p-2 rounded"/>'+
+      '<button class="px-3 py-1.5 border border-hud-amber text-hud-amber text-xs" onclick="MC_rotateToken()">ROTATE</button>'+
+      '<button class="px-3 py-1.5 border border-hud-borderCyan text-hud-cyan text-xs" onclick="MC_copyToken(\''+teamId+'\','+seq+')">COPY</button></div>'+
+      '<label class="flex items-center gap-2 mt-1 text-hud-muted"><input type="checkbox" onclick="var n=document.getElementById(\'ed-token\');n.type=n.type===\'password\'?\'text\':\'password\'"/> show token</label>')+
+    '<label class="flex items-center gap-2"><input type="checkbox" id="ed-enabled"'+(tp.enabled!==false?' checked':'')+'/> Enabled'+(solved?' (disabling a solved puzzle keeps its recorded result)':'')+'</label>'+
+    ((attempted||solved)?'<label class="flex items-center gap-2 text-hud-amber"><input type="checkbox" id="ed-confirm"/> I understand recorded progress is immutable</label>':''),
+    function(){
+      var q = edVal('ed-question');
+      if(!q.trim()){ toast('Validation failed: question required.'); return; }
+      var cl = [edVal('ed-clue0'),edVal('ed-clue1'),edVal('ed-clue2')];
+      for(var i=0;i<3;i++){ if(!cl[i].trim()){ toast('Validation failed: clue '+(i+1)+' text required.'); return; } }
+      var cpId = edVal('ed-cp');
+      if(!cpById(cpId)){ toast('Validation failed: invalid checkpoint reference.'); return; }
+      var tok = edVal('ed-token').trim();
+      if((attempted||solved) && !edChecked('ed-confirm')){ toast('Confirm the mid-event/solved warning to save.'); return; }
+      if(tp.checkpointId!==cpId && solved){
+        if(!window.confirm('Puzzle already SOLVED. Re-linking its checkpoint keeps the recorded verification under the OLD checkpoint ID. Continue?')) return;
+      }
+      tp.question=q; tp.notes=edVal('ed-notes');
+      tp.clues=cl.map(function(t){return {text:t};});
+      tp.checkpointId=cpId;
+      tp.qrTokenCustom = tok||null;
+      tp.enabled=edChecked('ed-enabled');
+      tp.updatedAt=Date.now();
+      audit('TEAM_PUZZLE_EDIT', teamPuzzleId(teamId,seq)+' edited (question/notes/clues/checkpoint/token). Recorded scores, verifications, and R5 timestamp preserved.');
+      persist(); MC_closeEditor(); renderAll();
+      toast(teamPuzzleId(teamId,seq)+' saved — other teams untouched.');
+    });
+}
+function MC_toggleTeamPuzzle(teamId, seq){
+  var tp = tpFor(teamId, seq); if(!tp) return;
+  if(tp.enabled!==false && puzzleAttempted(teamId,seq) && eventStarted()){
+    MC_openEditor((tp.enabled!==false?'DISABLE ':'ENABLE ')+esc(teamPuzzleId(teamId,seq)),
+      'WARNING: '+teamId+' has attempted this puzzle. Disabling blocks this team (only) at this node; recorded results stay.',
+      '<p>Confirm?</p><label class="flex items-center gap-2"><input type="checkbox" id="ed-confirm"/> Confirm</label>',
+      function(){ if(!edChecked('ed-confirm')){toast('Confirmation required.');return;} tp.enabled = tp.enabled!==false?false:true; tp.updatedAt=Date.now(); audit('TEAM_PUZZLE_EDIT', teamPuzzleId(teamId,seq)+(tp.enabled!==false?' enabled.':' disabled (mid-event).')); persist(); MC_closeEditor(); renderAll(); });
+    return;
+  }
+  tp.enabled = tp.enabled!==false?false:true; tp.updatedAt=Date.now();
+  audit('TEAM_PUZZLE_EDIT', teamPuzzleId(teamId,seq)+(tp.enabled!==false?' enabled.':' disabled.'));
+  persist(); renderAll();
+}
+function MC_rotateToken(){
+  var n = $('ed-token'); if(!n) return;
+  n.type='text'; n.value = genToken();
+  toast('New token generated — press Save to apply (old token stops working).');
+}
+function MC_copyToken(teamId, seq){
+  var tp = tpFor(teamId, seq); if(!tp) return;
+  var cur = ($('ed-token') && $('ed-token').value.trim()) || effectiveToken(teamId, seq) || '';
+  if(!cur){ toast('No token to copy — configure one first.'); return; }
+  function done(){ toast('Token copied (handle as a secret).'); }
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cur).then(done, function(){ toast('Copy blocked by browser — token visible in field.'); });
+    else toast('Clipboard unavailable — token visible in field.');
+  }catch(e){ toast('Clipboard unavailable — token visible in field.'); }
+}
+/* New checkpoint scoped to one team's puzzle: own name/position/token. */
+function MC_newTeamCheckpoint(teamId, seq){
+  var n = MC.state.checkpoints.length+1;
+  var c = {id:'CP-'+teamId.slice(3)+'-R'+seq+'-'+Date.now().toString(36).toUpperCase(), code:teamId.slice(3)+'-R'+seq,
+    name:teamId+' Puzzle '+seq+' site', riddleId:'R'+seq, xPct:50, yPct:50, qrToken:genToken(), enabled:true, scope:teamId};
+  MC.state.checkpoints.push(c);
+  var tp = tpFor(teamId, seq); if(tp){ tp.checkpointId = c.id; tp.updatedAt = Date.now(); }
+  audit('CHECKPOINT_CREATE', c.id+' scoped to '+teamPuzzleId(teamId,seq)+' at 50%,50% (reposition on map). Token generated (hidden).');
+  persist(); MC_closeEditor(); MC_openCheckpointEditor(c.id);
+  toast('Team checkpoint created — set its position, then Save the puzzle.');
+}
+function MC_validateAll(){
+  var bad = [];
+  MC.state.riddles.forEach(function(r){ var e=riddleValidation(r); if(e.length) bad.push(r.id+': '+e.join('; ')); });
+  MC.state.checkpoints.forEach(function(c){ if(!c.qrToken) bad.push(c.id+': missing QR token'); });
+  var tokens = {};
+  MC.state.checkpoints.forEach(function(c){ if(c.qrToken){ if(tokens[c.qrToken]) bad.push(c.id+': duplicate QR token with '+tokens[c.qrToken]); else tokens[c.qrToken]=c.id; } });
+  var seenTP = {}, tpCount = 0;
+  var tokenSrc = {}; // token -> {checkpointId|null(custom), keys:[]}
+  function noteToken(tok, srcCp, key){
+    if(!tok) return;
+    var e = tokenSrc[tok] || (tokenSrc[tok] = {cps:{}, customs:[]});
+    if(srcCp) e.cps[srcCp]=true; else e.customs.push(key);
+  }
+  TEAM_IDS.forEach(function(id){
+    for(var s=1;s<=5;s++){
+      tpCount++;
+      var key = id+'-R'+s;
+      if(seenTP[key]) bad.push(key+': duplicate puzzle record');
+      seenTP[key]=true;
+      var tp = tpFor(id,s);
+      if(!tp){ bad.push(key+': missing puzzle record'); continue; }
+      teamPuzzleValidation(id,s).forEach(function(e){ bad.push(key+': '+e); });
+      noteToken(effectiveToken(id,s), tp.qrTokenCustom?null:tp.checkpointId, key);
+    }
+  });
+  Object.keys(tokenSrc).forEach(function(tok){
+    var e = tokenSrc[tok];
+    var nCp = Object.keys(e.cps).length;
+    // Collision = same token from 2+ DIFFERENT checkpoints, or a custom token
+    // duplicating any checkpoint token. Sharing one checkpoint's token is fine.
+    if(nCp>1) bad.push('QR token shared across checkpoints '+Object.keys(e.cps).join(', ')+' (rotate to separate)');
+    else if(nCp===1 && e.customs.length) bad.push('custom token(s) '+e.customs.join(', ')+' duplicate checkpoint '+Object.keys(e.cps)[0]+' token');
+    else if(nCp===0 && e.customs.length>1) bad.push('custom tokens duplicated across '+e.customs.join(', '));
+  });
+  if(tpCount!==40) bad.push('puzzle registry holds '+tpCount+'/40 records');
+  if(bad.length){ toast('Validation: '+bad.length+' issue(s) — see Audit.'); audit('CONFIG_VALIDATE','Issues: '+bad.join(' | ')); }
+  else { toast('Validation passed: 40/40 team puzzles configured.'); audit('CONFIG_VALIDATE','All 40 team puzzles + checkpoints valid.'); }
+  renderAll();
+}
+function MC_auditTiebreak(){
+  var order = leaderboard().map(function(e){return e.id+'='+e.score+(e.doneAt?'@'+fmtTime(e.doneAt):'');}).join(', ');
+  audit('TIEBREAK_AUDIT','Leaderboard verified (score desc, actual R5 time): '+order+'.');
+  renderAudit(); toast('Tie-breakers audited — see Audit Logs.');
+}
+function MC_openCheckpointEditor(cpId){
+  var c = cpId ? cpById(cpId) : {id:'CP-'+Date.now().toString(36).toUpperCase(),code:'R'+(MC.state.checkpoints.length+1),name:'',riddleId:(MC.state.riddles[0]||{}).id,xPct:50,yPct:50,qrToken:'',enabled:true};
+  var isNew = !cpId;
+  var referenced = !isNew && MC.state.verifyEvents.some(function(e){return e.cpId===c.id;});
+  var rOpts = MC.state.riddles.map(function(r){return '<option value="'+r.id+'"'+(r.id===c.riddleId?' selected':'')+'>'+esc(r.id+' — '+r.title)+'</option>';}).join('');
+  var users = isNew ? [] : cpUsedBy(c.id);
+  MC_openEditor(isNew?'ADD CHECKPOINT':'EDIT CHECKPOINT '+esc(c.code),
+    (referenced?'WARNING: historical verifications reference this checkpoint — edits never rewrite history; deletion is blocked, use Disable.':'')+
+    (c.scope?' SCOPE: team '+esc(c.scope)+' (only '+esc(c.scope)+' puzzles can link here).':' SCOPE: shared (any team may link).')+
+    (users.length?' USED BY: '+esc(users.join(', '))+'. Name/position/token edits are visible to all of them.':'')+
+    ' Map uses IMAGE-RELATIVE % (not GPS). QR token is a mock reference — real secrets stay server-side.',
+    field('Display name', inp('ed-name', c.name))+
+    field('Linked riddle', '<select id="ed-riddle" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+rOpts+'</select>')+
+    '<div class="grid grid-cols-2 gap-2">'+field('Map X %', inp('ed-x', c.xPct, 'type="number" min="0" max="100" step="0.1"'))+field('Map Y %', inp('ed-y', c.yPct, 'type="number" min="0" max="100" step="0.1"'))+'</div>'+
+    '<button class="px-3 py-1.5 border border-hud-amber text-hud-amber text-xs" onclick="MC_pickOnMap()">SET POSITION FROM MAP CLICK</button>'+
+    field('QR token (mock reference — hidden in audit)', '<input id="ed-token" type="password" value="'+esc(c.qrToken)+'" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded"/><label class="flex items-center gap-2 mt-1 text-hud-muted"><input type="checkbox" onclick="var n=document.getElementById(\'ed-token\');n.type=n.type===\'password\'?\'text\':\'password\'"/> show token</label>')+
+    '<label class="flex items-center gap-2"><input type="checkbox" id="ed-enabled"'+(c.enabled?' checked':'')+'/> Enabled (disabling a checkpoint linked to an active riddle warns)</label>'+
+    (!isNew?'<button class="px-3 py-1.5 border border-hud-danger text-hud-danger text-xs" onclick="MC_deleteCheckpoint(\''+c.id+'\')">'+(referenced?'DELETE (BLOCKED — HAS HISTORY)':'DELETE CHECKPOINT')+'</button>':''),
+    function(){
+      var name = edVal('ed-name').trim();
+      var x = parseFloat(edVal('ed-x')), y = parseFloat(edVal('ed-y'));
+      var tok = edVal('ed-token').trim();
+      if(!name){ toast('Validation failed: name required.'); return; }
+      if(!(x>=0&&x<=100&&y>=0&&y<=100)){ toast('Validation failed: map % must be 0–100.'); return; }
+      var dup = MC.state.checkpoints.some(function(o){return o.id!==c.id && o.qrToken && o.qrToken===tok;});
+      if(tok && dup){ toast('Validation failed: duplicate QR token.'); return; }
+      var en = edChecked('ed-enabled');
+      var linkedRiddle = riddleById(edVal('ed-riddle'));
+      if(!en && linkedRiddle && linkedRiddle.enabled && linkedRiddle.checkpointId===c.id){
+        if(!window.confirm('Disable '+c.code+' while its riddle is active? Unfinished teams will be blocked at this node.')) return;
+      }
+      if(riddleAttempted(linkedRiddle?linkedRiddle.id:'') && (c.name!==name||c.xPct!==x||c.yPct!==y) && !window.confirm('Teams have attempted this area. Save location/name change? History keeps the checkpoint ID.')) return;
+      if(isNew){
+        if(!tok){ toast('Validation failed: QR token required.'); return; }
+        var nc = {id:c.id,code:c.code,name:name,riddleId:edVal('ed-riddle'),xPct:x,yPct:y,qrToken:tok,enabled:en};
+        MC.state.checkpoints.push(nc);
+        var lr = riddleById(nc.riddleId); if(lr) lr.checkpointId = nc.id;
+        audit('CHECKPOINT_CREATE', nc.id+' ('+name+') created at '+x+'%,'+y+'%.');
+      } else {
+        var moved = (c.xPct!==x||c.yPct!==y);
+        var tokChanged = (c.qrToken!==tok);
+        c.name=name; c.riddleId=edVal('ed-riddle'); c.xPct=x; c.yPct=y; c.enabled=en;
+        if(tokChanged){ if(!tok){toast('Validation failed: QR token required.');return;} c.qrToken=tok; audit('QR_TOKEN_CHANGE', c.id+' QR token updated (value hidden).'); }
+        var lr2 = riddleById(c.riddleId); if(lr2) lr2.checkpointId = c.id;
+        audit('CHECKPOINT_EDIT', c.id+' edited'+(moved?' — marker moved to '+x+'%,'+y+'% (history keeps checkpoint ID)':'')+'.');
+      }
+      persist(); MC_closeEditor(); renderAll(); toast('Checkpoint saved.');
+    });
+}
+function MC_pickOnMap(){
+  MC.editingCp = true;
+  var m = $('modal-editor'); if(m) m.classList.add('hidden');
+  var h = $('map-edit-hint'); if(h) h.classList.remove('hidden');
+  toast('Map edit mode: click the campus map to set position.');
+  try{ switchTab('overview'); }catch(e){}
+}
+function MC_cancelPickOnMap(){
+  MC.editingCp = false;
+  var h = $('map-edit-hint'); if(h) h.classList.add('hidden');
+  var m = $('modal-editor'); if(m) m.classList.remove('hidden');
+}
+function MC_previewCheckpoint(cpId){
+  MC.mapTeamDetails = false;
+  var c = cpById(cpId); if(!c) return;
+  try{ switchTab('overview'); }catch(e){}
+  var ring = $('squad-radar-ring'); if(ring){ placeMarker(ring, c); ring.classList.remove('hidden'); }
+  if(typeof showMarkerTelemetry==='function') showMarkerTelemetry(c.code, c.name, 'Verified by '+cpScannedBy(c.id)+' of '+TEAM_IDS.length+' teams', c.enabled?'ONLINE':'DISABLED', '+'+MC.state.config.pointsPerRiddle+' pts (Max '+MC.state.config.totalPoints+')');
+}
+function MC_toggleCheckpoint(id){
+  var c = cpById(id); if(!c) return;
+  var r = riddleById(c.riddleId);
+  if(c.enabled && r && r.enabled){
+    if(!window.confirm('Disable '+c.code+' while linked riddle '+r.id+' is active?')) return;
+  }
+  c.enabled=!c.enabled; audit('CHECKPOINT_EDIT', id+(c.enabled?' enabled.':' disabled.')); persist(); renderAll();
+}
+function MC_deleteCheckpoint(id){
+  var c = cpById(id); if(!c) return;
+  if(MC.state.verifyEvents.some(function(e){return e.cpId===id;})){ toast('Delete blocked: historical verifications reference '+id+'. Disable instead.'); return; }
+  if(!window.confirm('Delete '+id+' ('+c.name+')? This is destructive.')) return;
+  MC.state.checkpoints = MC.state.checkpoints.filter(function(o){return o.id!==id;});
+  audit('CHECKPOINT_DELETE', id+' deleted by organiser.');
+  persist(); MC_closeEditor(); renderAll();
+}
+function MC_openManualVerify(teamId){
+  var tOpts = TEAM_IDS.map(function(id){return '<option value="'+id+'"'+(id===(teamId||MC.selectedTeam)?' selected':'')+'>'+id+' — '+esc(MC.state.teams[id].name)+'</option>';}).join('');
+  // Per-team puzzle tokens: the selected team's five relationships (never another team's).
+  var mTeam = teamId||MC.selectedTeam;
+  var nx = nextEligible(mTeam);
+  var cOpts = '';
+  for(var ms=1; ms<=5; ms++){
+    (function(s){
+      var tp = tpFor(mTeam, s); if(!tp) return;
+      var cp = cpById(tp.checkpointId);
+      cOpts += '<option value="'+esc(effectiveToken(mTeam,s)||'')+'"'+(nx.seq===s?' selected':'')+'>'+esc(teamPuzzleId(mTeam,s)+' — '+(cp?cp.name:'unlinked'))+((cp&&cp.enabled&&tp.enabled!==false)?'':' (DISABLED)')+'</option>';
+    })(ms);
+  }
+  MC_openEditor('MANUAL CHECKPOINT VERIFICATION',
+    'Requires confirmation + reason. Recorded with organiser identity. Duplicate scoring prevented; order enforced unless Override is explicitly checked. Completion timestamp only from final checkpoint.',
+    field('Team', '<select id="ed-team" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+tOpts+'</select>')+
+    field('Checkpoint (token submitted, never logged)', '<select id="ed-cptoken" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded">'+cOpts+'</select>')+
+    '<div><label class="block text-hud-muted mb-1">Reason (required)</label><textarea id="ed-reason" rows="2" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded"></textarea></div>'+
+    '<label class="flex items-center gap-2 text-hud-amber"><input type="checkbox" id="ed-override"/> Authorised OVERRIDE (bypass order/disabled; still no duplicates)</label>'+
+    '<label class="flex items-center gap-2"><input type="checkbox" id="ed-confirm"/> Confirm verification</label>',
+    function(){
+      if(!edChecked('ed-confirm')){ toast('Confirmation required.'); return; }
+      var res = verifyCheckpoint(edVal('ed-team'), edVal('ed-cptoken'), {via:'manual',reason:edVal('ed-reason').trim(),override:edChecked('ed-override'),actor:'ORGANISER'});
+      toast(res.msg); if(res.ok) MC_closeEditor();
+    });
+}
+function MC_openScoreAdjust(teamId){
+  MC_openEditor('MANUAL SCORE ADJUSTMENT — '+esc(teamId||MC.selectedTeam),
+    'Audited operation. Never changes the original R5 completion timestamp. Result clamped 0–'+MC.state.config.totalPoints+'.',
+    field('Team', '<input value="'+esc(teamId||MC.selectedTeam)+'" disabled class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded"/>')+
+    field('Delta (−100…+100)', inp('ed-delta','10','type="number" min="-100" max="100"'))+
+    '<div><label class="block text-hud-muted mb-1">Reason (required)</label><textarea id="ed-reason" rows="2" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded"></textarea></div>'+
+    '<label class="flex items-center gap-2"><input type="checkbox" id="ed-confirm"/> Confirm adjustment</label>',
+    function(){
+      var id = teamId||MC.selectedTeam;
+      var d = parseInt(edVal('ed-delta'),10);
+      if(!edChecked('ed-confirm')){ toast('Confirmation required.'); return; }
+      if(!Number.isInteger(d)||d<-100||d>100){ toast('Delta must be −100…+100.'); return; }
+      var reason = edVal('ed-reason').trim();
+      if(!reason){ toast('A reason is required.'); return; }
+      var t = MC.state.teams[id];
+      var before = teamScore(id);
+      t.manualScore = Math.max(-100,Math.min(100,(t.manualScore|0)+d));
+      var after = teamScore(id);
+      audit('SCORE_ADJUST', id+' manual '+(d>0?'+'+d:''+d)+' pts ('+before+'→'+after+'). R5 timestamp untouched. Reason: '+reason);
+      persist(); MC_closeEditor(); renderAll(); toast('Score adjusted '+before+' → '+after+'.');
+    });
+}
+/*MC-P3B-END*/
+
+/* ---------------- settings / timer / gps / boot ---------------- */
+function renderSettings(){
+  var sec = $('view-settings'); if(!sec) return;
+  var grid = sec.querySelector('.grid'); if(!grid) return;
+  var extra = $('mc-settings-extra');
+  if(!extra){ extra = document.createElement('div'); extra.id='mc-settings-extra'; extra.className='grid grid-cols-1 md:grid-cols-2 gap-4'; sec.appendChild(extra); }
+  var ev = MC.state.event;
+  var remaining = ev.status==='paused' ? (ev.pausedRemainingMs||0) : Math.max(0, ev.deadlineMs - Date.now());
+  extra.innerHTML =
+    '<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-2 glow-cyan"><h3 class="font-display font-bold text-sm text-hud-brightCyan border-b border-hud-borderCyan/30 pb-2">EVENT CONFIGURATION (8 TEAMS)</h3>'+
+    '<div class="text-[11px] font-mono text-hud-muted">Finalist teams: <strong class="text-white">'+TEAM_IDS.join(', ')+'</strong></div>'+
+    '<div class="text-[11px] font-mono text-hud-muted">Riddles: <strong class="text-white">'+MC.state.riddles.length+' (default 5)</strong> • Points/riddle: <strong class="text-white">'+MC.state.config.pointsPerRiddle+'</strong> • Max: <strong class="text-white">'+MC.state.config.totalPoints+'</strong></div>'+
+    '<div class="text-[11px] font-mono text-hud-muted">Status: <strong class="text-white">'+esc(ev.status.toUpperCase())+'</strong> • Remaining: <strong class="text-white">'+esc(fmtClock(remaining))+'</strong> • Duration: <strong class="text-white">'+esc(fmtClock(MC.state.config.durationSec*1000))+'</strong></div>'+
+    '<div class="grid grid-cols-3 gap-2">'+
+    '<div><label class="block text-hud-muted text-[10px] mb-1">Clue 1 −</label><input id="set-ded0" type="number" min="0" max="20" value="'+MC.state.config.clueDeductions[0]+'" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded text-xs"/></div>'+
+    '<div><label class="block text-hud-muted text-[10px] mb-1">Clue 2 −</label><input id="set-ded1" type="number" min="0" max="20" value="'+MC.state.config.clueDeductions[1]+'" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded text-xs"/></div>'+
+    '<div><label class="block text-hud-muted text-[10px] mb-1">Clue 3 −</label><input id="set-ded2" type="number" min="0" max="20" value="'+MC.state.config.clueDeductions[2]+'" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded text-xs"/></div></div>'+
+    '<div><label class="block text-hud-muted text-[10px] mb-1">Duration (minutes, 10–360)</label><input id="set-dur" type="number" min="10" max="360" value="'+Math.round(MC.state.config.durationSec/60)+'" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded text-xs"/></div>'+
+    '<div class="flex gap-2"><button class="px-3 py-1.5 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan font-mono text-xs font-bold" onclick="MC_saveConfig()">SAVE CONFIG</button></div>'+
+    '<div class="text-[10px] font-mono text-hud-muted">Default penalties −2/−3/−5. Edits apply to FUTURE verifications; recorded scores/history never rewritten.</div></div>'+
+    '<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-2 glow-cyan"><h3 class="font-display font-bold text-sm text-hud-brightCyan border-b border-hud-borderCyan/30 pb-2">EVENT LIFECYCLE</h3>'+
+    '<div class="flex flex-wrap gap-2"><button class="px-3 py-1.5 bg-hud-panel border border-hud-borderCyan text-hud-brightCyan font-mono text-xs" onclick="MC_eventCtl(\'pause\')">PAUSE</button>'+
+    '<button class="px-3 py-1.5 bg-hud-panel border border-hud-borderCyan text-hud-brightCyan font-mono text-xs" onclick="MC_eventCtl(\'resume\')">RESUME</button>'+
+    '<button class="px-3 py-1.5 bg-hud-panel border border-hud-danger text-hud-danger font-mono text-xs" onclick="MC_eventCtl(\'end\')">END EVENT</button>'+
+    '<button class="px-3 py-1.5 bg-hud-panel border border-hud-borderCyan text-hud-muted font-mono text-xs" onclick="MC_eventCtl(\'restart\')">RESTART CLOCK</button></div>'+
+    '<div><label class="block text-hud-muted text-[10px] mb-1">Reason (recorded in audit)</label><input id="event-reason" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 rounded text-xs" placeholder="e.g. weather hold"/></div></div>'+
+    '<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-2 glow-cyan"><h3 class="font-display font-bold text-sm text-hud-brightCyan border-b border-hud-borderCyan/30 pb-2">SYNC & GPS FEED</h3>'+
+    '<div class="text-[11px] font-mono text-hud-muted">Teams can share their phone’s location from the Team App. Use Current Location on the campus map to see their latest fixes.</div>'+
+    '<div class="flex flex-wrap gap-2"><button class="px-3 py-1.5 bg-hud-panel border border-hud-borderCyan text-hud-brightCyan font-mono text-xs" onclick="MC_toggleDev()">'+(MC.state.devMode?'DISABLE DEV MODE':'ENABLE DEV MODE')+'</button>'+
+    (MC.state.devMode?'<button class="px-3 py-1.5 bg-hud-panel border border-hud-amber text-hud-amber font-mono text-xs" onclick="MC_devSimulate()">SIMULATE GPS PING (DEV)</button>':'')+'</div></div>'+
+    '<div class="hud-box bg-hud-surface border border-hud-borderCyan p-4 space-y-2 glow-cyan"><h3 class="font-display font-bold text-sm text-hud-brightCyan border-b border-hud-borderCyan/30 pb-2">DATA & RECOVERY</h3>'+
+    '<div class="flex flex-wrap gap-2"><button class="px-3 py-1.5 bg-hud-panel border border-hud-borderCyan text-hud-brightCyan font-mono text-xs" onclick="MC_export()">EXPORT STATE JSON</button>'+
+    '<button class="px-3 py-1.5 bg-hud-panel border border-hud-danger text-hud-danger font-mono text-xs" onclick="MC_reset()">RESET (BACKED UP)</button></div>'+
+    '<div class="text-[10px] font-mono text-hud-muted">Store: localStorage '+STORE_KEY+' (dev persistence only — not a secure shared DB). Reset keeps a timestamped backup, never silently wipes.</div></div>';
+}
+function MC_saveConfig(){
+  var d = [parseInt(($('set-ded0')||{}).value,10),parseInt(($('set-ded1')||{}).value,10),parseInt(($('set-ded2')||{}).value,10)];
+  if(!d.every(function(x){return Number.isInteger(x)&&x>=0&&x<=20;})){ toast('Penalties must be integers 0–20.'); return; }
+  var dur = parseInt(($('set-dur')||{}).value,10);
+  if(!(dur>=10&&dur<=360)){ toast('Duration must be 10–360 minutes.'); return; }
+  MC.state.config.clueDeductions = d;
+  if(MC.state.config.durationSec!==dur*60){
+    MC.state.config.durationSec = dur*60;
+    if(MC.state.event.status==='live') MC.state.event.deadlineMs = MC.state.event.startMs + dur*60*1000;
+  }
+  audit('CONFIG_EDIT','Scoring/duration updated: deductions −'+d.join('/−')+', duration '+dur+' min. Past scores untouched.');
+  persist(); renderAll(); toast('Configuration saved.');
+}
+function notifyEventStatus(status) {
+  try {
+    localStorage.setItem('PERCEPTRON27_EVENT_STATUS', status);
+    localStorage.setItem('PERCEPTRON27_EVENT_LAST_UPDATE', String(Date.now()));
+    if (typeof BroadcastChannel !== 'undefined') {
+      var bc = new BroadcastChannel('p27_event_bus');
+      bc.postMessage({ type: 'EVENT_STATUS', status: status, at: Date.now() });
+      bc.close();
+    }
+  } catch (e) {}
+}
+
+function MC_eventCtl(action){
+  var reason = (($('event-reason')||{}).value||'').trim();
+  var ev = MC.state.event, now = Date.now();
+  if(action==='pause' && (ev.status==='live'||ev.status==='running')){ ev.pausedRemainingMs = Math.max(0,ev.deadlineMs-now); ev.status='paused'; audit('EVENT_PAUSE','Paused with '+fmtClock(ev.pausedRemainingMs)+' left. Reason: '+(reason||'—')); }
+  else if((action==='resume'||action==='start') && ev.status==='paused'){ ev.deadlineMs = now + (ev.pausedRemainingMs||0); ev.status='running'; audit('EVENT_RESUME','Resumed. Reason: '+(reason||'—')); }
+  else if(action==='end'){ if(!window.confirm('End the event? Further scans will require override.')) return; ev.status='ended'; audit('EVENT_END','Ended by organiser. Reason: '+(reason||'—')); }
+  else if(action==='restart'){ if(!window.confirm('Restart the 2-hour clock? Team progress is kept.')) return; ev.status='live'; ev.startMs=now; ev.deadlineMs=now+MC.state.config.durationSec*1000; audit('EVENT_START','Clock restarted (progress kept). Reason: '+(reason||'—')); }
+  else { toast('No state change for '+action+'.'); return; }
+  persist();
+  notifyEventStatus(ev.status);
+  renderAll();
+}
+function MC_toggleDev(){
+  MC.state.devMode = !MC.state.devMode;
+  audit('CONFIG_EDIT','Dev mode '+(MC.state.devMode?'ENABLED (fixtures bannered)':'disabled')+'.');
+  persist(); renderAll();
+}
+/* GPS ingest: validates + stores per-team, never touches verified history. */
+function MC_ingestGps(teamId, lat, lng, atMs, source){
+  var t = MC.state.teams[teamId]; if(!t) return {ok:false,msg:'Unknown team.'};
+  if(typeof lat!=='number'||typeof lng!=='number'||lat<-90||lat>90||lng<-180||lng>180) return {ok:false,msg:'Invalid coordinates rejected.'};
+  var at = atMs||Date.now();
+  if(at > Date.now()+60000) return {ok:false,msg:'Future timestamp rejected.'};
+  if(t.gps && t.gps.atMs && at < t.gps.atMs) return {ok:false,msg:'Stale update ignored (older than stored).'};
+  t.gps = {lat:lat,lng:lng,atMs:at,simulated:source==='dev-fixture'};
+  persist(); renderRoster(); renderTeamsTable(); renderMarkers();
+  return {ok:true,msg:'GPS accepted ('+(source||'feed')+').'};
+}
+function MC_devSimulate(){
+  if(!MC.state.devMode){ toast('Dev mode required.'); return; }
+  var base = {lat:22.6297,lng:88.3527};
+  TEAM_IDS.forEach(function(id,i){ MC_ingestGps(id, base.lat+0.00012*i, base.lng+0.00012*i, Date.now(), 'dev-fixture'); });
+  audit('GPS_FIXTURE','Dev GPS pings simulated for 8 teams (NOT live).');
+  renderAll(); toast('DEV: simulated GPS pings (bannered, not live).');
+}
+function MC_export(){
+  var blob = new Blob([JSON.stringify(MC.state,null,2)],{type:'application/json'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='perceptron27-mc-state.json'; a.click();
+  audit('EXPORT','State exported by organiser.'); persist(); renderAudit(); toast('State exported as JSON.');
+}
+function MC_reset(){
+  if(!window.confirm('Reset Mission Control to defaults? Current state is backed up first.')) return;
+  try{ backupRaw(localStorage.getItem(STORE_KEY)||''); }catch(e){}
+  MC.state = defaultState(); MC.selectedTeam='TH-01';
+  persist(); renderAll(); toast('Reset complete — previous state backed up.');
+}
+function MC_sync(){ renderAll(); toast('Roster synced from '+(MC.state.devMode?'local dev state (fixtures may apply)':'local dev state')+'. No backend connected.'); }
+
+function renderMapTeamDetails() {
+  var teamId = MC.selectedTeam, t = MC.state.teams[teamId];
+  var location = MC.mapMode === 'current' ? gpsLabel(t) : lastVerifiedLabel(teamId);
+  if (MC.mapMode === 'current' && Number.isFinite(t.gps && t.gps.accuracyM)) {
+    location += ' · accuracy ±' + Math.round(t.gps.accuracyM) + ' m';
+  }
+  $('tel-id').textContent = teamId + ' // ' + t.name;
+  $('tel-loc').textContent = location;
+  var p = teamProgress(teamId);
+  $('tel-stats').textContent = p.solved + '/' + p.total + ' verified · Score ' + teamScore(teamId) + ' pts';
+  $('tel-pts').textContent = '+' + MC.state.config.pointsPerRiddle + ' pts / riddle';
+}
+
+function mcSelectTeam(teamId){
+  if(!MC.state.teams[teamId]) return;
+  MC.selectedTeam = teamId;
+  renderRoster(); renderTeamsTable(); renderTeamMarkers(); renderOverview();
+  var sel = $('teamSelector'); if(sel) sel.value = teamId;
+  MC.mapTeamDetails = true;
+  renderMapTeamDetails();
+  $('map-telemetry-overlay').classList.remove('hidden');
+}
+
+/* event clock tick (authoritative: persisted start/deadline, not bare browser offset) */
+function mcTick(){
+  var ev = MC.state.event, now = Date.now();
+  var remaining;
+  if(ev.status==='paused') remaining = ev.pausedRemainingMs||0;
+  else remaining = Math.max(0, ev.deadlineMs - now);
+  var elapsed = MC.state.config.durationSec*1000 - remaining;
+  if(ev.status!=='paused' && remaining<=0 && (ev.status==='live'||ev.status==='running')){
+    ev.status='ended'; audit('EVENT_END','Deadline reached — further scans require organiser override.'); persist();
+  }
+  var h = $('header-remaining-timer'); if(h) h.textContent = fmtClock(remaining);
+  var s = $('stat-elapsed-timer'); if(s) s.textContent = fmtClock(elapsed);
+  var b = $('timerToggleBtn');
+  if (b) {
+    b.textContent = { scheduled: 'START HUNT', ready: 'START HUNT', paused: 'RESUME',
+      running: 'PAUSE', live: 'PAUSE', ended: 'ENDED', expired: 'EXPIRED' }[ev.status] || 'START HUNT';
+    b.disabled = ev.status === 'ended' || ev.status === 'expired';
+  }
+}
+
+function renderAll(){
+  renderOverview(); renderRoster(); renderTeamsTable(); renderMarkers();
+  renderLeaderboard(); renderRiddles(); renderCheckpoints(); renderAudit(); renderStream(); renderSettings();
+  var banner = $('mc-dev-banner'); if(banner) banner.classList.toggle('hidden', !MC.state.devMode);
+}
+
+/* map click-to-set while editing a checkpoint */
+document.addEventListener('click', function(e){
+  if(!MC.editingCp) return;
+  var wrap = $('campus-map-wrapper'); if(!wrap || !wrap.contains(e.target)) return;
+  if(e.target.closest && (e.target.closest('button')||e.target.closest('.cp-marker')||e.target.closest('.team-marker-pin'))) return;
+  var r = $('team-pins-container').getBoundingClientRect();
+  if (!r.width || !r.height || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+  var x = Math.round(((e.clientX-r.left)/r.width)*1000)/10, y = Math.round(((e.clientY-r.top)/r.height)*1000)/10;
+  x = Math.max(0,Math.min(100,x)); y = Math.max(0,Math.min(100,y));
+  var xi = $('ed-x'), yi = $('ed-y');
+  if(xi) xi.value = x; if(yi) yi.value = y;
+  MC.editingCp = false;
+  var h = $('map-edit-hint'); if(h) h.classList.add('hidden');
+  var m = $('modal-editor'); if(m) m.classList.remove('hidden');
+  toast('Position set: '+x+'%, '+y+'% — press Save Changes.');
+}, true);
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && window.MC && window.MC.editingCp){
+    MC_cancelPickOnMap();
+  }
+});
+
+/* ---- legacy overrides: same names, now REAL operations ---- */
+window.selectTeam = mcSelectTeam;
+window.triggerQuickVerify = function(){ MC_openManualVerify(MC.selectedTeam); };
+window.manualVerifyBeacon = function(beaconId){
+  var c = MC.state.checkpoints.filter(function(x){return x.code===beaconId;})[0];
+  if(!c){ toast('Unknown beacon '+beaconId+'.'); return; }
+  MC_openManualVerify(MC.selectedTeam);
+  toast('Beacon '+beaconId+': complete the audited form (reason + confirm).');
+};
+window.testRiddleAnswer = function(num){
+  if(num>=1 && num<=5) MC_openTeamPuzzleEditor(MC.riddleTeam, num); else toast('No puzzle number '+num+' (R1–R5).');
+};
+window.manualAdjustScore = function(teamId, delta){ MC_openScoreAdjust(teamId); };
+window.submitBroadcast = function(){
+  var msg = ($('broadcastContent')||{}).value || 'Alert: proceed cautiously.';
+  if(!msg.trim()){ toast('Broadcast message required.'); return; }
+  MC.state.broadcasts.unshift({atMs:Date.now(),text:msg.trim(),priority:(($('broadcastPriority')||{}).value||'INFO')});
+  audit('BROADCAST','Announcement to '+TEAM_IDS.length+' teams: '+msg.trim().slice(0,140));
+  var m = $('modal-broadcast'); if(m) m.classList.add('hidden');
+  var bc = $('broadcastContent'); if(bc) bc.value='';
+  persist(); renderStream(); renderAudit(); toast('Announcement transmitted to all '+TEAM_IDS.length+' teams.');
+};
+window.sendQuickBroadcast = function(){
+  var input = $('quickBroadcastMsg');
+  if(input && input.value.trim()!==''){
+    MC.state.broadcasts.unshift({atMs:Date.now(),text:input.value.trim(),priority:'INFO'});
+    audit('BROADCAST','Quick broadcast to '+TEAM_IDS.length+' teams: '+input.value.trim().slice(0,140));
+    input.value=''; persist(); renderStream(); renderAudit(); toast('Tactical message broadcasted to '+TEAM_IDS.length+' teams.');
+  }
+};
+window.triggerLocateModal = function(){ renderMarkers(); toast('Map centred on '+MC.selectedTeam+' (last-verified position).'); try{switchTab('overview');}catch(e){} };
+window.exportAuditLog = function(){ MC_export(); };
+window.addStreamEvent = function(text, badge){
+  var s = $('events-stream-list'); if(!s) return;
+  var row = document.createElement('div');
+  row.className='flex items-center justify-between bg-hud-panel/70 p-2 border border-hud-borderCyan/30 hud-box';
+  var left = document.createElement('div'); left.className='flex items-center gap-2';
+  var ts = document.createElement('span'); ts.className='text-hud-muted text-[10px]'; ts.textContent = fmtTime(Date.now());
+  var dot = document.createElement('span'); dot.className='text-hud-green font-bold'; dot.textContent='●';
+  var tx = document.createElement('span'); tx.className='text-white'; tx.textContent = String(text);
+  left.appendChild(ts); left.appendChild(dot); left.appendChild(tx);
+  var b = document.createElement('span'); b.className='text-hud-green font-bold text-[11px] bg-hud-green/10 border border-hud-green/30 px-1.5 py-0.2'; b.textContent = String(badge);
+  row.appendChild(left); row.appendChild(b);
+  s.insertBefore(row, s.firstChild);
+};
+window.toggleTimer = function () {
+  var action = { live: 'pause', running: 'pause', paused: 'resume',
+    scheduled: 'start', ready: 'start' }[MC.state.event.status];
+  if (action) window.MC_eventCtl(action);
+};
+window.resetTimer = function(){ window.MC_eventCtl('restart'); };
+window.filterTeams = function(){
+  var q = (($('teamSearchInput')||{}).value||'').toLowerCase();
+  Array.prototype.forEach.call(document.querySelectorAll('#fullTeamsTable tbody tr'), function(r){
+    r.style.display = r.textContent.toLowerCase().indexOf(q)>=0 ? '' : 'none';
+  });
+};
+/* editor + control API */
+window.MC_closeEditor = MC_closeEditor; window.MC_saveEditor = MC_saveEditor;
+window.MC_openRiddleEditor = MC_openRiddleEditor; window.MC_toggleRiddle = MC_toggleRiddle; window.MC_validateAll = MC_validateAll;
+window.MC_selectRiddleTeam = MC_selectRiddleTeam; window.MC_openTeamPuzzleEditor = MC_openTeamPuzzleEditor;
+window.MC_toggleTeamPuzzle = MC_toggleTeamPuzzle; window.MC_rotateToken = MC_rotateToken;
+window.MC_copyToken = MC_copyToken; window.MC_newTeamCheckpoint = MC_newTeamCheckpoint;
+window.MC_openCheckpointEditor = MC_openCheckpointEditor; window.MC_toggleCheckpoint = MC_toggleCheckpoint;
+window.MC_deleteCheckpoint = MC_deleteCheckpoint; window.MC_previewCheckpoint = MC_previewCheckpoint; window.MC_pickOnMap = MC_pickOnMap;
+window.MC_openManualVerify = MC_openManualVerify; window.MC_openScoreAdjust = MC_openScoreAdjust;
+window.MC_saveConfig = MC_saveConfig; window.MC_eventCtl = MC_eventCtl; window.MC_toggleDev = MC_toggleDev;
+window.MC_devSimulate = MC_devSimulate; window.MC_export = MC_export; window.MC_reset = MC_reset; window.MC_sync = MC_sync;
+window.MC = MC;
+MC.reselect = mcSelectTeam;
+MC.setMapMode = setMapMode;
+MC.renderMap = renderMarkers;
+MC.renderTeamLocations = function () {
+  renderTeamMarkers();
+  if (MC.mapMode === 'current') renderRoster();
+  if (MC.mapTeamDetails && !$('map-telemetry-overlay').classList.contains('hidden')) renderMapTeamDetails();
+};
+MC.verifyCheckpoint = verifyCheckpoint; MC.teamScore = teamScore; MC.leaderboard = leaderboard;
+MC.teamConfig = MC_teamConfig; MC.effectiveToken = effectiveToken; MC.teamPuzzleValidation = teamPuzzleValidation;
+MC.TEAM_IDS = TEAM_IDS; MC.cpUsedBy = cpUsedBy; MC.incompleteCount = incompleteCount; MC.tpFor = tpFor;
+MC.ingestGps = MC_ingestGps; MC.gpsFreshness = gpsFreshness; MC.progression = progression;
+MC.migrateOrDefault = migrateOrDefault; MC.renderAll = renderAll;
+MC.persist = persist; MC.openEditor = MC_openEditor; MC.cpById = cpById;
+
+/* ---- boot ---- */
+(function mcBoot(){
+  var devParam = false;
+  try{ devParam = /[?&]dev=1/.test(window.location.search); }catch(e){}
+  try{ timerRunning = false; }catch(e){} /* stop legacy wall-clock tick; authoritative tick below */
+  migrateOrDefault();
+  if(devParam && !MC.state.devMode){ MC.state.devMode = true; persist(); }
+  if(!MC.state.teams[MC.selectedTeam]) MC.selectedTeam = TEAM_IDS[0];
+  renderAll();
+  var map = $('campus-map-wrapper'), image = $('campus-map-image');
+  image.addEventListener('load', layoutCampusMap);
+  new ResizeObserver(layoutCampusMap).observe(map);
+  layoutCampusMap();
+  var freshness = '';
+  setInterval(function () {
+    var next = TEAM_IDS.map(function (id) { return gpsFreshness(MC.state.teams[id]); }).join(',');
+    if (next === freshness) return;
+    freshness = next;
+    if (MC.mapMode === 'current') MC.renderTeamLocations();
+    renderOverview();
+  }, 1000);
+  if(MC.migrateNotice){ toast(MC.migrateNotice); }
+  setInterval(mcTick, 1000); mcTick();
+})();
+})();
+</script>
+</script>
+<!-- END: Application Scripts -->
+<script id="squad-interaction-handler">
+(function initSquadSelection() {
+  const squadData = {
+    'TH-01': { name: 'Quantum Cipher', solved: 3, total: 5, score: '120 pts', loc: 'R1 (Medha)', pct: '60%', pinPos: { top: '36%', left: '68%' }, color: '#00E5FF' },
+    'TH-02': { name: 'Neural Net Ninjas', solved: 4, total: 5, score: '145 pts', loc: 'R3 (Goushala)', pct: '80%', pinPos: { top: '60%', left: '76%' }, color: '#00F5A0' },
+    'TH-03': { name: 'Gradient Descents', solved: 2, total: 5, score: '95 pts', loc: 'R6 (Bldg 5)', pct: '40%', pinPos: { top: '65%', left: '32%' }, color: '#b388ff' },
+    'TH-04': { name: 'Turing Titans', solved: 4, total: 5, score: '180 pts', loc: 'R4 (Rotunda)', pct: '80%', pinPos: { top: '50%', left: '44%' }, color: '#FFC44D' },
+    'TH-05': { name: 'Cyber Sentinels', solved: 3, total: 5, score: '115 pts', loc: 'R2 (Pond 2)', pct: '60%', pinPos: { top: '28%', left: '55%' }, color: '#26a69a' },
+    'TH-06': { name: 'Hex Hounds', solved: 2, total: 5, score: '60 pts', loc: 'R5 (Hostel)', pct: '40%', pinPos: { top: '83%', left: '54%' }, color: '#ff7043' },
+    'TH-07': { name: 'Kernel Panic', solved: 3, total: 5, score: '85 pts', loc: 'R7 (Field)', pct: '60%', pinPos: { top: '39%', left: '29%' }, color: '#29b6f6' }
+  };
+
+  window.selectTeam = function(teamId) {
+    const info = squadData[teamId] || squadData['TH-04'];
+    if (typeof showToast === 'function') {
+      showToast('Tactical focus switched to Squad ' + teamId + ' (' + info.name + '). Waypoints locked.');
+    }
+
+    // 1. Update Team Status Table rows
+    const allRows = document.querySelectorAll('.team-row');
+    allRows.forEach(r => {
+      r.classList.remove('bg-hud-amber/10', 'border-l-2', 'border-hud-amber', 'shadow-[0_0_15px_rgba(255,196,77,0.2)]');
+      const numSpan = r.querySelector('.col-span-1');
+      if (numSpan) {
+        numSpan.className = 'col-span-1 text-hud-muted';
+      }
+      const idSpan = r.querySelector('.col-span-3');
+      if (idSpan) {
+        idSpan.className = 'col-span-3 font-bold text-hud-brightCyan';
+        const rawId = r.id.replace('row-', '');
+        idSpan.innerHTML = rawId;
+      }
+      const locSpan = r.querySelector('.col-span-3.text-hud-muted, .col-span-3.text-hud-amber');
+      if (locSpan) {
+        locSpan.className = 'col-span-3 text-hud-muted text-[11px]';
+      }
+      const progVal = r.querySelector('.col-span-3.flex span');
+      if (progVal) {
+        progVal.className = 'text-[10px] text-hud-brightCyan';
+      }
+      const bar = r.querySelector('.col-span-3.flex .bg-hud-amber, .col-span-3.flex .bg-hud-cyan');
+      if (bar) {
+        bar.className = 'bg-hud-cyan h-full';
+      }
+      const barWrap = r.querySelector('.w-12');
+      if (barWrap) {
+        barWrap.className = 'w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-cyan/20';
+      }
+    });
+
+    const activeRow = document.getElementById('row-' + teamId);
+    if (activeRow) {
+      activeRow.classList.add('bg-hud-amber/10', 'border-l-2', 'border-hud-amber', 'shadow-[0_0_15px_rgba(255,196,77,0.2)]');
+      const numSpan = activeRow.querySelector('.col-span-1');
+      if (numSpan) numSpan.className = 'col-span-1 text-hud-amber font-bold';
+      const idSpan = activeRow.querySelector('.col-span-3');
+      if (idSpan) {
+        idSpan.className = 'col-span-3 font-bold text-hud-amber';
+        idSpan.innerHTML = teamId + ' ★';
+      }
+      const locSpan = activeRow.querySelector('.col-span-3.text-hud-muted');
+      if (locSpan) locSpan.className = 'col-span-3 text-hud-amber text-[11px]';
+      const progVal = activeRow.querySelector('.col-span-3.flex span');
+      if (progVal) progVal.className = 'text-[10px] text-hud-amber font-bold';
+      const bar = activeRow.querySelector('.col-span-3.flex .bg-hud-cyan');
+      if (bar) bar.className = 'bg-hud-amber h-full';
+      const barWrap = activeRow.querySelector('.w-12');
+      if (barWrap) barWrap.className = 'w-12 bg-hud-deep h-1.5 rounded overflow-hidden border border-hud-amber/30';
+    }
+
+    // 2. Update Campus Map Pins & Radar
+    const allMarkers = document.querySelectorAll('.team-marker-pin');
+    allMarkers.forEach(m => {
+      m.classList.remove('z-30');
+      m.classList.add('z-20');
+      const badge = m.querySelector('div');
+      if (badge) {
+        badge.classList.remove('border-hud-amber', 'text-hud-amber', 'shadow-[0_0_15px_rgba(255,196,77,0.7)]', 'scale-110');
+      }
+    });
+
+    const activeMarker = document.getElementById('marker-' + teamId);
+    if (activeMarker) {
+      activeMarker.classList.remove('z-20');
+      activeMarker.classList.add('z-30');
+      const badge = activeMarker.querySelector('div');
+      if (badge) {
+        badge.classList.add('border-hud-amber', 'text-hud-amber', 'shadow-[0_0_15px_rgba(255,196,77,0.7)]', 'scale-110');
+      }
+    }
+
+    const radarRing = document.getElementById('squad-radar-ring');
+    if (radarRing && info.pinPos) {
+      radarRing.style.top = info.pinPos.top;
+      radarRing.style.left = info.pinPos.left;
+    }
+
+    // 3. Update KPI Riddle Solve Card
+    const kpiBadge = document.getElementById('kpi-riddle-team-badge');
+    const kpiCount = document.getElementById('kpi-riddle-solve-count');
+    const kpiBar = document.getElementById('kpi-riddle-progress-bar');
+    if (kpiBadge) kpiBadge.textContent = teamId;
+    if (kpiCount) kpiCount.innerHTML = info.solved + ' <span class="text-hud-muted text-sm font-normal">/ ' + info.total + '</span>';
+    if (kpiBar) kpiBar.style.width = info.pct;
+
+    // 4. Update Map Legend Squad Pills
+    const allPills = document.querySelectorAll('[id^="legend-pill-"]');
+    allPills.forEach(pill => {
+      const pTeam = pill.id.replace('legend-pill-', '');
+      if (pTeam === teamId) {
+        pill.className = 'flex items-center gap-1 px-1.5 py-0.5 bg-hud-amber/20 border border-hud-amber rounded text-[10px] text-hud-amber font-bold shadow-[0_0_6px_#FFC44D] transition';
+        pill.innerHTML = '<span>★</span>' + teamId;
+      } else {
+        pill.className = 'flex items-center gap-1 px-1.5 py-0.5 bg-hud-panel border border-hud-cyan/40 hover:border-hud-cyan rounded text-[10px] text-hud-brightCyan transition';
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-hud-cyan"></span>' + pTeam;
+      }
+    });
+  };
+})();
+</script>
+<!-- MC post-load re-assert: legacy squad handler above reassigns window.selectTeam with stale 7-team mock data; keep the state-driven implementation authoritative. -->
+<script data-purpose="mc-override-guard">
+if (window.MC && window.MC.reselect) { window.selectTeam = function (teamId) { window.MC.reselect(teamId); }; }
+</script>
+
+<!-- P27 backend integration (server-authoritative; design untouched) -->
+<script src="/api-client.js"></script>
+<script src="/p27-organizer.js"></script>
+
+</body></html>
+
+
+
+
+
+
+
+
+
+</body></html>

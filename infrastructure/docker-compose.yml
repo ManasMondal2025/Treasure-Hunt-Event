@@ -1,0 +1,28 @@
+# Local/prod-shaped stack for the VPS (not used for local dev here —
+# this machine has no Docker; dev runs SQLite + uvicorn directly).
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: p27
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?set PG_PASSWORD}
+      POSTGRES_DB: p27
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p27"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build: ../backend
+    env_file: ../backend/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+
+volumes:
+  pgdata:

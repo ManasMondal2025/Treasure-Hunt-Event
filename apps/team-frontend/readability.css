@@ -1,0 +1,69 @@
+/* Legibility layer: retain the mission HUD while making phone use comfortable. */
+body { font-family: 'Space Grotesk', sans-serif; }
+body > main { max-width: 460px; }
+.screen-panel { line-height: 1.55; }
+.screen-panel .text-\[9px\], .screen-panel .text-\[10px\],
+.screen-panel .text-\[11px\] { font-size: 12px; line-height: 1.5; letter-spacing: .045em; }
+.screen-panel .text-\[8px\] { font-size: 11px; line-height: 1.5; }
+.screen-panel .text-xs { font-size: 13px; line-height: 1.55; }
+.screen-panel .text-slate-400 { color: #a1b5c9; }
+.screen-panel label { text-transform: none; letter-spacing: .04em; }
+.screen-panel input { min-height: 30px; font-size: 16px; letter-spacing: .03em; }
+.screen-panel input::placeholder { text-transform: none; color: #91a7bb; }
+.hud-panel { border-color: #257185; box-shadow: 0 0 14px #00eaff12, inset 0 0 14px #00eaff05; }
+#screen-riddle-text, #revealed-clue-content {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  line-height: 1.75;
+  font-style: normal;
+  letter-spacing: .01em;
+  color: #e3f1f7;
+  user-select: text;
+}
+#screen-riddle-title { font-size: 17px; line-height: 1.45; letter-spacing: .04em; }
+#riddle-artwork { aspect-ratio: 3 / 1; }
+#riddle-banner { display: block; width: 100%; height: 100%; object-fit: cover; }
+#sector-hud-tag { font-size: 11px; letter-spacing: .08em; }
+#dash-riddle-title { font-family: 'Space Grotesk', sans-serif; font-size: 15px; line-height: 1.5; }
+#mission-clock { font-size: clamp(25px, 7.5vw, 34px); letter-spacing: .045em; text-shadow: 0 0 16px #00eaff45; }
+#mission-continue-btn,
+.screen-panel button[onclick="handleLoginSubmit()"],
+.screen-panel button[onclick="goToScreen(4)"], #verify-proceed-btn {
+  min-height: 54px;
+  border: 1px solid #48e5ef;
+  background: linear-gradient(115deg, #115b70, #10394e);
+  color: #f0ffff;
+  box-shadow: 0 4px 24px #00cbe626, inset 0 1px #d1ffff29;
+  font-size: 15px;
+  letter-spacing: .06em;
+}
+#mission-continue-btn { display: block; width: 100%; text-align: left; border-left: 3px solid #67edf2; }
+#mission-continue-btn > div:first-child > span:last-child,
+.screen-panel button[onclick="handleLoginSubmit()"] > span:first-child,
+.screen-panel button[onclick="goToScreen(4)"] > span:first-child,
+#verify-btn-label {
+  display: block;
+  text-transform: lowercase;
+  letter-spacing: .045em;
+}
+#mission-continue-btn > div:first-child > span:last-child::first-letter,
+.screen-panel button[onclick="handleLoginSubmit()"] > span:first-child::first-letter,
+.screen-panel button[onclick="goToScreen(4)"] > span:first-child::first-letter,
+#verify-btn-label::first-letter { text-transform: uppercase; }
+#screen-2 > div:first-child { align-items: flex-start; gap: 12px; }
+#team-location-status { color: #a8c5d5; }
+#team-location-toggle { min-height: 44px; padding: 8px 10px; font-size: 12px; }
+#hud-top-nav { padding: 10px 12px; gap: 8px; }
+#hud-top-nav button { min-width: 40px; min-height: 40px; }
+#hud-sub-status { font-size: 10px; letter-spacing: .06em; }
+#clue-btn-1, #clue-btn-2, #clue-btn-3 { min-height: 76px; }
+#clue-confirm-proceed-btn { min-height: 44px; font-size: 14px; }
+#verify-action-note { font-size: 12px; letter-spacing: .025em; line-height: 1.6; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ffc76b; outline-offset: 4px; }
+@media (max-width: 380px) {
+  #screen-2, #screen-3, #screen-5 { padding: 14px; }
+  #screen-2 > div:first-child { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

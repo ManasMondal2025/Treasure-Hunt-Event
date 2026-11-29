@@ -1,0 +1,24 @@
+backend/.venv/
+apps/node_modules/
+backend/.env
+.env
+.env.local
+.vercel/
+backend/*.db
+backend/tests/*.db
+backend/*.db-journal
+backend/tests/*.db-journal
+backend/tests/*.db-shm
+backend/tests/*.db-wal
+__pycache__/
+*.py[cod]
+.pytest_cache/
+alembic/__pycache__/
+.DS_Store
+backups/
+*.log
+*.pid
+
+# Local UI undo snapshots and generated browser evidence (not deployable assets).
+/.local-undo/
+/backend/tests/_artifacts/
