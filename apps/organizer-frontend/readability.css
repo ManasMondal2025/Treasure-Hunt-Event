@@ -14,6 +14,27 @@ body main th { font-weight: 500; letter-spacing: .035em; }
 #kpi-riddle-team-badge { white-space: nowrap; flex-shrink: 0; }
 #team-status-tbody { font-size: 12px; }
 #team-pins-container [data-team-label] { font-size: 11px; }
+#team-pins-container [data-accuracy-ring] { z-index: 0; box-shadow: 0 0 12px #00e5ff44; }
+#team-pins-container [data-team-label] { z-index: 1; }
+.p27-wall { min-height: 75vh; padding: 20px; border: 1px solid #24788a; background: radial-gradient(circle at 50% 0, #0e3444, #020c15 56%); color: #e5faff; }
+.p27-wall-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.p27-wall-kicker { color: #63e6ed; font: 700 12px 'Share Tech Mono', monospace; letter-spacing: .15em; }
+.p27-wall h2 { color: #b8faff; font: 700 clamp(24px, 4vw, 42px) Orbitron, sans-serif; margin: 4px 0; }
+.p27-wall-fullscreen { border: 1px solid #5fdbe7; padding: 10px 14px; color: #d9faff; font-size: 13px; }
+.p27-wall-meta { color: #ffce79; font: 700 clamp(16px, 2.5vw, 25px) 'Share Tech Mono', monospace; margin: 14px 0 22px; }
+.p27-wall-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.p27-wall-card { border: 1px solid var(--team-accent); border-left-width: 4px; background: #041722e8; padding: 14px; box-shadow: inset 0 0 22px #00d5e510; }
+.p27-wall-team { display: flex; justify-content: space-between; gap: 8px; color: var(--team-accent); font: 700 18px Orbitron, sans-serif; }
+.p27-wall-score { color: #f3d383; font: 700 15px 'Share Tech Mono', monospace; }
+.p27-wall-name { color: #bcd7df; margin: 8px 0 14px; font-size: 13px; }
+.p27-wall-nodes { display: flex; gap: 7px; }
+.p27-wall-node { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; border: 1px solid #3c6770; color: #789ca5; font: 700 11px 'Share Tech Mono', monospace; }
+.p27-wall-node.solved { color: #061b1e; background: var(--team-accent); border-color: var(--team-accent); }
+.p27-wall-progress { color: #91b3be; font: 12px 'Share Tech Mono', monospace; margin-top: 10px; }
+.p27-wall-feed { border-top: 1px solid #2b6b78; margin-top: 24px; padding-top: 14px; font: 13px 'Space Grotesk', sans-serif; }
+.p27-wall-feed h3 { color: #adf6f5; font: 700 16px Orbitron, sans-serif; margin-bottom: 8px; }
+.p27-wall-feed p { margin: 5px 0; color: #b8ced7; }
+.p27-wall:fullscreen { overflow: auto; padding: 3vw; }
 #mc-login-overlay > div { padding: 28px; }
 #mc-login-btn, #editor-save-btn, #timerToggleBtn {
   min-height: 44px;

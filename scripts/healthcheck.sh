@@ -25,6 +25,8 @@ check "Organizer frontend" "$BASE/organizer"        200
 check "API client JS"      "$BASE/api-client.js"    200
 check "Team JS"            "$BASE/p27-team.js"      200
 check "Organizer JS"       "$BASE/p27-organizer.js" 200
+check "Team experience JS" "$BASE/team-static/experience.js" 200
+check "Event wall JS"      "$BASE/organizer-static/experience.js" 200
 check "Team stylesheet"    "$BASE/team-static/hud.css" 200
 check "Organizer stylesheet" "$BASE/organizer-static/hud.css" 200
 check "QR decoder"         "$BASE/team-static/jsQR.js" 200

@@ -347,7 +347,6 @@
       }
       var nx = RIDDLES_DATA[gameState.currentRiddleIndex];
       if (!nx) { goToScreen(2); return; }
-      showToast('TRANSMISSION DECRYPTED // RIDDLE 0' + nx.id + ': ' + nx.title, 'cyan');
       goToScreen(3);
     }).catch(function () { toast('OFFLINE — cannot advance without server confirmation', 'amber'); });
   };

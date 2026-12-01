@@ -1117,7 +1117,7 @@
 <script data-purpose="tab-navigation">
     // Switch Active Tabs
     function switchTab(tabId) {
-      const tabs = ['overview', 'teams', 'riddles', 'checkpoints', 'leaderboard', 'audit', 'settings'];
+      const tabs = ['overview', 'wall', 'teams', 'riddles', 'checkpoints', 'leaderboard', 'audit', 'settings'];
       tabs.forEach(tab => {
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`nav-${tab}`);
@@ -1894,15 +1894,20 @@ function renderTeamMarkers() {
     pin.style.pointerEvents = 'none';
     pin.style.transition = MC.mapMode === 'current' ? 'top .5s, left .5s' : '';
     placeMarker(pin, pos);
-    pin.title = label;
-    pin.setAttribute('aria-label', id + ' · ' + label);
+    var accuracy = MC.mapMode === 'current' && team.gps && Number.isFinite(team.gps.accuracyM)
+      ? Math.max(0, team.gps.accuracyM) : null;
+    pin.title = label + (accuracy !== null ? ' · accuracy ±' + Math.round(accuracy) + ' m' : '');
+    pin.setAttribute('aria-label', id + ' · ' + pin.title);
     var dot = status === 'live' ? '<span class="w-1.5 h-1.5 rounded-full bg-hud-green"></span>'
       : status === 'stale' || status === 'simulated'
         ? '<span class="w-1.5 h-1.5 rounded-full bg-hud-amber"></span>' : '';
     var group = checkpointGroups[pos.xPct + ',' + pos.yPct] || [id];
     var offset = (group.indexOf(id) - (group.length - 1) / 2) * 28;
-    pin.innerHTML = (offset ? '<span aria-hidden="true" style="position:absolute;pointer-events:none;left:50%;top:50%;width:1px;background:' + TEAM_COLORS[id] + ';height:' + Math.abs(offset) + 'px;transform:translateY(' + Math.min(0, offset) + 'px)"></span>' : '') +
-      '<span data-team-label="' + id + '" style="position:relative;pointer-events:auto;border-color:' + (selected ? '' : TEAM_COLORS[id]) + ';transform:translateY(' + offset + 'px)" class="flex items-center gap-1 whitespace-nowrap bg-[#041019]/90 border px-2 py-0.5 rounded text-[10px] font-mono font-bold ' +
+    var radius = accuracy !== null ? Math.min(80, Math.max(8, accuracy * wrap.clientWidth * 4 / 1446)) : 0;
+    var accuracyRing = accuracy !== null
+      ? '<span data-accuracy-ring aria-hidden="true" style="position:absolute;pointer-events:none;left:50%;top:50%;width:' + (radius * 2) + 'px;height:' + (radius * 2) + 'px;transform:translate(-50%,-50%);border:2px dashed ' + TEAM_COLORS[id] + ';border-radius:50%;background:' + TEAM_COLORS[id] + '24;"></span>' : '';
+    pin.innerHTML = accuracyRing + (offset ? '<span aria-hidden="true" style="position:absolute;pointer-events:none;left:50%;top:50%;width:1px;background:' + TEAM_COLORS[id] + ';height:' + Math.abs(offset) + 'px;transform:translateY(' + Math.min(0, offset) + 'px)"></span>' : '') +
+      '<span data-team-label="' + id + '" style="position:relative;pointer-events:auto;border-color:' + (selected ? '' : TEAM_COLORS[id]) + ';transform:translateY(' + (offset - (accuracy !== null ? 36 : 0)) + 'px)" class="flex items-center gap-1 whitespace-nowrap bg-[#041019]/90 border px-2 py-0.5 rounded text-[10px] font-mono font-bold ' +
       (selected ? 'border-hud-amber text-hud-amber' : 'text-hud-brightCyan') +
       '">' + dot + esc(id) +
       (status === 'stale' ? ' · Last seen' : status === 'simulated' ? ' · Sim' : '') + '</span>';
@@ -2912,6 +2917,7 @@ if (window.MC && window.MC.reselect) { window.selectTeam = function (teamId) { w
 <!-- P27 backend integration (server-authoritative; design untouched) -->
 <script src="/api-client.js"></script>
 <script src="/p27-organizer.js"></script>
+<script src="/organizer-static/experience.js"></script>
 
 </body></html>
 

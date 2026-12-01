@@ -5,6 +5,12 @@ Production-oriented backend + two integrated frontends for an 8-team,
 sequential QR verification, clue ledger, event clock, organiser RBAC,
 WebSocket dashboard, GPS panel (optional), exports/backups.
 
+Participant app: five-step mission path, checkpoint unlock animation, and
+optional sound/vibration feedback (off by default). Mission Control: a
+full-screen event wall for eight teams, recent scans, and GPS accuracy circles
+in Current Location mode. GPS circles show the phone's reported accuracy and
+do not verify checkpoints.
+
 Originals untouched at `../User Frontend/` and `../Organizer Frontend/`;
 working copies live in `apps/`.
 

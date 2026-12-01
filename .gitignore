@@ -1,4 +1,4 @@
-backend/.venv/
+backend/.venv
 apps/node_modules/
 backend/.env
 .env
@@ -22,3 +22,8 @@ backups/
 # Local UI undo snapshots and generated browser evidence (not deployable assets).
 /.local-undo/
 /backend/tests/_artifacts/
+/apps/team-frontend/.preview/
+/apps/organizer-frontend/.preview/
+/preview-output/
+/.coverage
+/playwright-report/

@@ -23,6 +23,20 @@ body > main { max-width: 460px; }
 #screen-riddle-title { font-size: 17px; line-height: 1.45; letter-spacing: .04em; }
 #riddle-artwork { aspect-ratio: 3 / 1; }
 #riddle-banner { display: block; width: 100%; height: 100%; object-fit: cover; }
+#riddle-artwork.p27-unlocking::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 15%, #50eaff8c 48%, transparent 75%); animation: p27-decrypt 1s ease-out both; }
+#riddle-artwork.p27-unlocking #riddle-banner { animation: p27-reveal 1s ease-out both; }
+@keyframes p27-decrypt { from { transform: translateX(-125%); opacity: 0; } 35% { opacity: 1; } to { transform: translateX(125%); opacity: 0; } }
+@keyframes p27-reveal { from { filter: brightness(2) blur(6px); } to { filter: brightness(1) blur(0); } }
+.p27-journey { padding: 10px 13px 12px; }
+.p27-journey-heading { color: #9debf1; font: 600 12px 'Space Grotesk', sans-serif; letter-spacing: .08em; margin-bottom: 8px; }
+.p27-journey-path { display: flex; align-items: center; justify-content: space-between; list-style: none; margin: 0; padding: 0; position: relative; }
+.p27-journey-path::before { content: ''; position: absolute; top: 18px; left: 8%; right: 8%; border-top: 1px solid #367587; }
+.p27-journey-path li { z-index: 1; display: flex; justify-content: center; width: 20%; }
+.p27-journey-orb { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #061925; border: 1px solid #386d79; color: #92aeb7; font: 700 12px 'Share Tech Mono', monospace; }
+.p27-journey-path [data-state="solved"] .p27-journey-orb { color: #001819; background: #59ead1; box-shadow: 0 0 14px #39eec267; border-color: #8cf5e1; }
+.p27-journey-path [data-state="current"] .p27-journey-orb { color: #ffda7c; border: 2px solid #ffbf46; box-shadow: 0 0 14px #ffbf4680; }
+.p27-effects-toggle { min-height: 40px; padding: 5px 7px; border: 1px solid #43818d; color: #b7d8de; background: #092734; font: 600 11px 'Space Grotesk', sans-serif; white-space: nowrap; }
+.p27-effects-toggle[aria-pressed="true"] { color: #011a20; background: #63e8df; }
 #sector-hud-tag { font-size: 11px; letter-spacing: .08em; }
 #dash-riddle-title { font-family: 'Space Grotesk', sans-serif; font-size: 15px; line-height: 1.5; }
 #mission-clock { font-size: clamp(25px, 7.5vw, 34px); letter-spacing: .045em; text-shadow: 0 0 16px #00eaff45; }
