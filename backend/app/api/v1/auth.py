@@ -10,7 +10,7 @@ from ...core.security import (
 )
 from ...models import AuditLog, Organizer, OrganizerSession, Team, TeamSession
 from ...schemas import LoginOut, OrgLoginIn, TeamLoginIn
-from ..deps import check_rate, current_organizer, current_team, get_db
+from ..deps import _bearer, _valid_session, check_rate, current_organizer, current_team, get_db
 
 router = APIRouter()
 GENERIC = {"code": "auth", "message": "invalid credentials"}
@@ -90,6 +90,15 @@ def team_me(team: Team = Depends(current_team), db: Session = Depends(get_db)):
             "score": team_score(db, team.id)}
 
 
+@router.get("/auth/team/csrf")
+def team_csrf(request: Request, response: Response, db: Session = Depends(get_db),
+              team: Team = Depends(current_team)):
+    token = _bearer(request.headers.get("authorization")) or request.cookies.get("p27_team")
+    session = _valid_session(db, TeamSession, token)
+    response.headers["Cache-Control"] = "no-store"
+    return {"csrf_token": session.csrf_token}
+
+
 @router.post("/auth/organizer/login", response_model=LoginOut)
 def org_login(body: OrgLoginIn, request: Request, response: Response,
               db: Session = Depends(get_db)):
@@ -133,6 +142,15 @@ def org_logout(request: Request, response: Response, db: Session = Depends(get_d
 @router.get("/auth/organizer/me")
 def org_me(org: Organizer = Depends(current_organizer)):
     return {"organizer_id": org.id, "role": org.role}
+
+
+@router.get("/auth/organizer/csrf")
+def org_csrf(request: Request, response: Response, db: Session = Depends(get_db),
+             org: Organizer = Depends(current_organizer)):
+    token = _bearer(request.headers.get("authorization")) or request.cookies.get("p27_org")
+    session = _valid_session(db, OrganizerSession, token)
+    response.headers["Cache-Control"] = "no-store"
+    return {"csrf_token": session.csrf_token}
 
 
 def _revoke(db: Session, model, request: Request):

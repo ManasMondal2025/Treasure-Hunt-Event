@@ -35,12 +35,12 @@ def _valid_session(db: Session, model, token: Optional[str]):
     return s
 
 
-def _require_csrf(request: Request, session_csrf: str):
+def _require_csrf(request: Request, session_csrf: str, via_cookie: bool):
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return
-    # Cookie-based clients must present the CSRF header; pure Bearer API
-    # clients are exempt (no ambient credentials to forge).
-    if request.cookies.get("p27_team") or request.cookies.get("p27_org"):
+    # A selected Bearer session is not ambient browser authentication, even
+    # when an unrelated login cookie is also present in the same browser.
+    if via_cookie:
         got = request.headers.get("x-csrf-token", "")
         if not got or got != session_csrf:
             raise HTTPException(status_code=403, detail={"code": "forbidden",
@@ -50,12 +50,13 @@ def _require_csrf(request: Request, session_csrf: str):
 def current_team(request: Request, db: Session = Depends(get_db),
                  authorization: Optional[str] = Header(default=None),
                  p27_team: Optional[str] = Cookie(default=None)) -> Team:
-    tok = _bearer(authorization) or p27_team
+    bearer = _bearer(authorization)
+    tok = bearer or p27_team
     s = _valid_session(db, TeamSession, tok)
     if s is None:
         raise HTTPException(status_code=401, detail={"code": "auth",
                                                      "message": "team login required"})
-    _require_csrf(request, s.csrf_token)
+    _require_csrf(request, s.csrf_token, via_cookie=not bool(bearer))
     team = db.get(Team, s.team_id)
     if team is None or team.status == "disabled":
         raise HTTPException(status_code=403, detail={"code": "forbidden",
@@ -66,12 +67,13 @@ def current_team(request: Request, db: Session = Depends(get_db),
 def current_organizer(request: Request, db: Session = Depends(get_db),
                       authorization: Optional[str] = Header(default=None),
                       p27_org: Optional[str] = Cookie(default=None)) -> Organizer:
-    tok = _bearer(authorization) or p27_org
+    bearer = _bearer(authorization)
+    tok = bearer or p27_org
     s = _valid_session(db, OrganizerSession, tok)
     if s is None:
         raise HTTPException(status_code=401, detail={"code": "auth",
                                                      "message": "organizer login required"})
-    _require_csrf(request, s.csrf_token)
+    _require_csrf(request, s.csrf_token, via_cookie=not bool(bearer))
     org = db.get(Organizer, s.organizer_id)
     if org is None or not org.active:
         raise HTTPException(status_code=403, detail={"code": "forbidden",

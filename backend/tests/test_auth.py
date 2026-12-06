@@ -50,9 +50,19 @@ def test_cookie_csrf_enforced(client):
     r = c.post("/api/v1/auth/team/login", json={"team_id": "TH-04", "pin": PINS["TH-04"]})
     assert r.status_code == 200
     csrf = r.json()["csrf_token"]
+    bearer = r.json()["session_token"]
+    # A reopened tab can recover its CSRF value using the surviving cookie.
+    recovered = c.get("/api/v1/auth/team/csrf")
+    assert recovered.status_code == 200
+    assert recovered.json()["csrf_token"] == csrf
+    assert recovered.headers["Cache-Control"] == "no-store"
     # cookie present, no CSRF header → 403
     r = c.post("/api/v1/team/checkpoints/verify", json={"token": "x"})
     assert r.status_code == 403
+    # An explicit Bearer session is safe even if this browser also has a cookie.
+    r = c.post("/api/v1/team/checkpoints/verify", json={"token": "x"},
+               headers={"Authorization": f"Bearer {bearer}"})
+    assert r.status_code == 422
     # with header → reaches gameplay logic (422 unknown token, not 403)
     r = c.post("/api/v1/team/checkpoints/verify", json={"token": "x"},
                headers={"X-CSRF-Token": csrf})
@@ -74,3 +84,21 @@ def test_organizer_login_and_roles(client):
     r = client.post("/api/v1/auth/organizer/login",
                     json={"organizer_id": "commander", "password": "nope"})
     assert r.status_code == 401
+
+
+def test_organizer_cookie_csrf_recovery(client):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    login = c.post("/api/v1/auth/organizer/login",
+                   json={"organizer_id": "commander",
+                         "password": "change-me-immediately"})
+    assert login.status_code == 200
+    recovered = c.get("/api/v1/auth/organizer/csrf")
+    assert recovered.status_code == 200
+    assert recovered.json()["csrf_token"] == login.json()["csrf_token"]
+    assert recovered.headers["Cache-Control"] == "no-store"
+    payload = {"text": "CSRF test notice"}
+    assert c.post("/api/v1/organizer/announcements", json=payload).status_code == 403
+    assert c.post("/api/v1/organizer/announcements", json=payload,
+                  headers={"X-CSRF-Token": recovered.json()["csrf_token"]}).status_code == 200

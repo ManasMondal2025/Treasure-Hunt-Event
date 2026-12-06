@@ -77,6 +77,20 @@
   Client.prototype.req = function (method, path, opts) {
     var self = this;
     opts = opts || {};
+    // A restored login may have only its httpOnly cookie: sessionStorage and
+    // its CSRF token disappear when the browser tab is closed. Recover the
+    // token through an authenticated, same-origin GET before a cookie write.
+    var cookieWrite = !self.token && method !== 'GET' && method !== 'HEAD' &&
+      method !== 'OPTIONS' && !/\/auth\/(team|organizer)\/login$/.test(path);
+    var role = self.sessionPrefix === 'p27_team_' ? 'team' :
+      self.sessionPrefix === 'p27_organizer_' ? 'organizer' : null;
+    if (cookieWrite && role && !opts._csrfReady) {
+      return self.req('GET', '/api/v1/auth/' + role + '/csrf').then(function (res) {
+        self.csrf = res.csrf_token;
+        var next = Object.assign({}, opts, { _csrfReady: true });
+        return self.req(method, path, next);
+      });
+    }
     var headers = { 'Content-Type': 'application/json' };
     if (self.token) headers['Authorization'] = 'Bearer ' + self.token;
     if (self.csrf && method !== 'GET' && method !== 'HEAD') headers['X-CSRF-Token'] = self.csrf;

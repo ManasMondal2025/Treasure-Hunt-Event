@@ -351,6 +351,37 @@ def test_browser_clue_penalty(shot):
     expect(page.locator("#verify-awarded-marks")).to_contain_text("18", timeout=15000)
 
 
+def test_browser_clue_order_after_cookie_only_recovery(shot):
+    page, errors, live = shot
+    team_login(page, "TH-07")
+    page.get_by_text("PROCEED", exact=False).first.click()
+    page.wait_for_selector("#screen-3:not(.hidden)", timeout=15000)
+    expect(page.locator("#clue-btn-1")).to_be_enabled()
+    expect(page.locator("#clue-btn-2")).to_be_disabled()
+    expect(page.locator("#clue-btn-3")).to_be_disabled()
+
+    # A browser tab can lose sessionStorage while its httpOnly cookie survives.
+    page.evaluate("sessionStorage.clear()")
+    page.reload()
+    page.wait_for_function("window.P27T && P27T.state().lastSyncMs > 0")
+    if not page.locator("#screen-3:not(.hidden)").is_visible():
+        page.get_by_text("PROCEED", exact=False).first.click()
+        page.wait_for_selector("#screen-3:not(.hidden)", timeout=15000)
+    for n, deduction in ((1, 2), (2, 5), (3, 10)):
+        expect(page.locator(f"#clue-btn-{n}")).to_be_enabled()
+        page.click(f"#clue-btn-{n}")
+        page.wait_for_selector("#clue-confirm-modal:not(.hidden)")
+        with page.expect_response("**/api/v1/team/clues/reveal") as response:
+            page.click("#clue-confirm-proceed-btn")
+        assert response.value.status == 200, response.value.text()
+        expect(page.locator("#clue-deduction-text")).to_contain_text(f"-{deduction}")
+        if n < 3:
+            expect(page.locator(f"#clue-btn-{n + 1}")).to_be_enabled()
+    scan_token(page, live["tokens"]["TH-07-R1"])
+    expect(page.locator("#verify-awarded-marks")).to_contain_text("10", timeout=15000)
+    assert not [e for e in errors if "pageerror" in e]
+
+
 def test_browser_rejections(shot):
     page, errors, live = shot
     team_login(page, "TH-03")

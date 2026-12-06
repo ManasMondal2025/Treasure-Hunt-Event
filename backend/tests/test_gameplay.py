@@ -76,6 +76,24 @@ def test_all_clues_reduced_score(client):
     assert client.get("/api/v1/team/score", headers=h).json()["score"] == 50
 
 
+def test_clues_must_be_revealed_in_order(client):
+    h = _fresh_team(client, "TH-06")
+    _start_event(client)
+    endpoint = "/api/v1/team/clues/reveal"
+    for n, expected in ((3, 1), (2, 1)):
+        r = client.post(endpoint, json={"seq": 1, "n": n}, headers=h)
+        assert r.status_code == 422
+        assert f"clue {expected} first" in r.json()["detail"]["message"]
+    assert client.post(endpoint, json={"seq": 1, "n": 1}, headers=h).status_code == 200
+    r = client.post(endpoint, json={"seq": 1, "n": 3}, headers=h)
+    assert r.status_code == 422
+    assert "clue 2 first" in r.json()["detail"]["message"]
+    assert client.post(endpoint, json={"seq": 1, "n": 2}, headers=h).status_code == 200
+    assert client.post(endpoint, json={"seq": 1, "n": 3}, headers=h).status_code == 200
+    state = client.get("/api/v1/team/state", headers=h).json()
+    assert [c["n"] for c in state["puzzles"][0]["clues"] if c["revealed"]] == [1, 2, 3]
+
+
 def test_duplicate_out_of_order_invalid(client):
     h = _fresh_team(client, "TH-03")
     _start_event(client)

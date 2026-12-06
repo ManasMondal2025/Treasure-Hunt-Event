@@ -356,6 +356,15 @@ def _reveal_once(db: Session, team: Team, seq: int, n: int,
         PuzzleClue.team_puzzle_id == tp.id, PuzzleClue.n == n).first()
     if clue is None:
         return {"ok": False, "message": "no such clue"}
+    revealed = {row.n for row in db.query(ClueReveal.n).filter(
+        ClueReveal.team_id == team.id,
+        ClueReveal.team_puzzle_id == tp.id).all()}
+    if n not in revealed:
+        missing_prior = next((prior for prior in range(1, n)
+                              if prior not in revealed), None)
+        if missing_prior is not None:
+            return {"ok": False,
+                    "message": f"reveal clue {missing_prior} first"}
     now = utcnow()
     try:
         with db.begin_nested():

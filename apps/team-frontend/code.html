@@ -2059,6 +2059,7 @@
       const deductionEl = document.getElementById('clue-deduction-text');
       if (deductionEl) deductionEl.textContent = `DEDUCTION: -${rState.clueDeduction}`;
 
+      const nextClue = riddle.clues.find(c => !rState.cluesUsed.includes(c.id));
       riddle.clues.forEach((c, idx) => {
         const btn = document.getElementById(`clue-btn-${idx + 1}`);
         const nameEl = document.getElementById(`clue-name-${idx + 1}`);
@@ -2066,8 +2067,15 @@
 
         if (nameEl) nameEl.textContent = c.name;
         const used = rState.cluesUsed.includes(c.id);
+        const locked = !used && nextClue && c.id !== nextClue.id;
 
         if (btn && costEl) {
+          btn.disabled = !!locked;
+          btn.classList.toggle('opacity-50', !!locked);
+          btn.classList.toggle('cursor-not-allowed', !!locked);
+          btn.setAttribute('aria-label', locked
+            ? `Clue ${c.id} locked; reveal clue ${nextClue.id} first`
+            : `Clue ${c.id}: ${c.name}${used ? ', already revealed' : ', costs ' + c.deduction + ' points'}`);
           if (used) {
             btn.classList.add('border-amber-400', 'bg-amber-950/60');
             btn.classList.remove('border-cyan-400', 'bg-cyan-950/40');
@@ -2077,7 +2085,7 @@
           } else {
             btn.classList.remove('border-amber-400', 'bg-amber-950/60');
             btn.classList.add('border-cyan-400', 'bg-cyan-950/40');
-            costEl.textContent = `-${c.deduction}`;
+            costEl.textContent = locked ? 'LOCKED' : `-${c.deduction}`;
             costEl.classList.add('text-amber-400');
             costEl.classList.remove('text-cyber-green');
           }
@@ -2127,6 +2135,12 @@
 
       if (rState.cluesUsed.includes(clueObj.id)) {
         showToast(`CLUE 0${clueObj.id} ALREADY DECRYPTED`, "cyan");
+        return;
+      }
+
+      const nextClue = riddle.clues.find(c => !rState.cluesUsed.includes(c.id));
+      if (!nextClue || clueObj.id !== nextClue.id) {
+        showToast(`REVEAL CLUE 0${nextClue ? nextClue.id : 1} FIRST`, "amber");
         return;
       }
 
