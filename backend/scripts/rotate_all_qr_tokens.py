@@ -1,6 +1,6 @@
 """Replace all 40 team QR credentials before an event; write a private print list.
 
-Run from backend/: python scripts/rotate_all_qr_tokens.py ~/p27-qr-codes.txt
+Run from backend/: python scripts/rotate_all_qr_tokens.py ~/p27-qr-codes-short.txt
 Refuses to run after the hunt has started or a checkpoint has been verified.
 """
 import argparse
@@ -51,10 +51,12 @@ def main():
             db.add(AuditLog(actor_type="system", actor_id="deployment",
                             action="QR_BULK_ROTATE", detail="40 credentials rotated; values omitted",
                             created_at=utcnow()))
-            db.commit()
             with os.fdopen(fd, "w") as handle:
                 fd = -1
                 handle.writelines(rows)
+                handle.flush()
+                os.fsync(handle.fileno())
+            db.commit()
         except BaseException:
             if fd >= 0:
                 os.close(fd)

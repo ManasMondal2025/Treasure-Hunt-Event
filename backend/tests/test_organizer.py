@@ -1,4 +1,6 @@
 """Organiser ops: RBAC, manual verify, adjust clamp, lock, QR rotate, config, export."""
+import re
+
 from conftest import add_operator, known_token, login_org, login_team, reset_team, set_pin
 
 PIN = "OrgPin1!"
@@ -105,6 +107,7 @@ def test_lock_unlock_and_qr_rotate(client):
     r = client.post("/api/v1/organizer/teams/TH-03/puzzles/1/qr-token/rotate", headers=org)
     assert r.status_code == 200
     fresh = r.json()["qr_token"]
+    assert re.fullmatch(r"[2-9A-HJ-NP-Z]{12}", fresh)
     assert "qr_token" not in str(
         client.get("/api/v1/organizer/teams/TH-03", headers=org).json())
     r = client.post("/api/v1/team/checkpoints/verify", json={"token": tok}, headers=h)
