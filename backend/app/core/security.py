@@ -57,7 +57,8 @@ def make_jwt(sub: str, role: str, ttl_seconds: int) -> str:
 
 def gen_qr_token() -> str:
     """Fresh unpredictable QR credential. Plaintext shown ONCE at generation."""
-    return "P27-" + secrets.token_urlsafe(18).replace("-", "").replace("_", "")[:16]
+    alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    return "P27" + "".join(secrets.choice(alphabet) for _ in range(20))
 
 
 def hash_qr_token(token: str) -> str:
