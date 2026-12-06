@@ -32,7 +32,7 @@
     gameState.teamId = s.team_id;
     T.teamId = s.team_id;
     gameState.authenticated = true;
-    gameState.missionStarted = true;
+    gameState.missionStarted = s.event.status !== 'scheduled';
     var durMs = s.event.duration_seconds * 1000;
     var elapsedMs = Math.max(0, durMs - (s.event.remaining_seconds * 1000));
     gameState.missionStartTime = Date.now() - elapsedMs;
@@ -150,7 +150,7 @@
       initMissionClock();
       startGps();
       startPolling();
-      goToScreen(gameState.missionComplete ? 6 : 2);
+      goToScreen(gameState.missionComplete ? 6 : T.serverRemaining.status === 'scheduled' ? 'lobby' : 2);
     }).catch(function (e) {
       if (btn) btn.textContent = 'INITIATE ACCESS';
       if (e && e.code !== 'auth') toast(e.message || 'LOGIN FAILED', 'rose');
@@ -207,7 +207,7 @@
     T.clockTimer = setInterval(paintMissionClock, 1000);
     poll();
     // 60 s interval (was 30 s): halves server polling load and radio wakeups.
-    T.pollTimer = setInterval(poll, 60000);
+    T.pollTimer = setInterval(poll, T.serverRemaining.status === 'scheduled' ? 5000 : 60000);
     T._pollFn = poll; // stored for visibility-resume re-sync below
   };
 
@@ -468,6 +468,7 @@
       startGps();
       startPolling();
       if (gameState.missionComplete) { try { renderScreen6Stats(); } catch (e) {} goToScreen(6, false); }
+      else if (T.serverRemaining.status === 'scheduled') goToScreen('lobby', false);
       else goToScreen(gameState.activeScreen >= 2 ? gameState.activeScreen : 2, false);
     }).catch(function (e) {
       if (e && e.code === 'auth') {

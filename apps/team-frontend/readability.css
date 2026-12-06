@@ -51,7 +51,8 @@ body > main { max-width: 460px; }
   font-size: 15px;
   letter-spacing: .06em;
 }
-#mission-continue-btn { display: block; width: 100%; text-align: left; border-left: 3px solid #67edf2; }
+#mission-continue-btn { display: block; width: 100%; text-align: left; border-left: 3px solid #67edf2; flex: 0 0 auto; }
+#screen-2 > div:last-child { flex: 0 0 auto; }
 #mission-continue-btn > div:first-child > span:last-child,
 .screen-panel button[onclick="handleLoginSubmit()"] > span:first-child,
 .screen-panel button[onclick="goToScreen(4)"] > span:first-child,

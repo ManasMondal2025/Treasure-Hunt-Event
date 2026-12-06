@@ -7,6 +7,7 @@ here — desktop covers the manual-token fallback path instead.
 """
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import socket
@@ -221,6 +222,14 @@ def scan_token(page, token):
 
 def test_browser_organizer_starts_scheduled_hunt(shot):
     page, errors, live = shot
+    team_ctx = page.context.browser.new_context(viewport={"width": 360, "height": 740})
+    phone = team_ctx.new_page()
+    phone.goto(BASE + "/team")
+    phone.fill("#input-team-id", "TH-04")
+    phone.fill("#input-team-pin", TEAM_PIN)
+    phone.click("#login-btn-label >> xpath=ancestor::button")
+    expect(phone.locator("#screen-lobby")).to_be_visible(timeout=15000)
+    expect(phone.locator("#screen-2")).to_be_hidden()
     org_login(page)
     page.click("#nav-settings")
     expect(page.locator("#timerToggleBtn")).to_have_text("START HUNT")
@@ -228,6 +237,15 @@ def test_browser_organizer_starts_scheduled_hunt(shot):
         page.click("#timerToggleBtn")
     assert started.value.status == 200
     expect(page.locator("#timerToggleBtn")).to_have_text("PAUSE")
+    expect(phone.locator("#screen-2")).to_be_visible(timeout=12000)
+    phone.wait_for_function("document.querySelector('#mission-clock').textContent.trim() !== '02:00:00'", timeout=5000)
+    phone.locator("#mission-continue-btn").scroll_into_view_if_needed()
+    assert phone.locator("#mission-continue-btn").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
+    expect(phone.locator("#dash-riddle-title")).to_be_visible()
+    output = Path(ROOT) / "tests" / "_artifacts" / "scheduled-start-mobile.png"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    phone.screenshot(path=str(output))
+    team_ctx.close()
 
 
 def test_browser_switches_between_checkpoint_and_live_locations(shot):

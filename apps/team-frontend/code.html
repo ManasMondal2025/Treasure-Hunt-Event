@@ -1593,6 +1593,8 @@
 
     function startLobbyListener() {
       if (lobbyPollInterval) clearInterval(lobbyPollInterval);
+      // Production launch is read from the server by p27-team.js, never local storage.
+      if (PRODUCTION_MODE) return;
 
       try {
         if (typeof BroadcastChannel !== 'undefined') {
