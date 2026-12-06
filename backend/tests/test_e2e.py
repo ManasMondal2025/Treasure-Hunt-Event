@@ -17,6 +17,9 @@ def test_serving_wiring(client):
                  "/p27-organizer.js", "/api/docs", "/api/health"):
         r = client.get(path)
         assert r.status_code == 200, path
+        if path in ("/team", "/organizer", "/api-client.js", "/p27-team.js",
+                    "/p27-organizer.js"):
+            assert r.headers["Cache-Control"] == "no-store", path
     assert "p27-team.js" in client.get("/team").text
     assert "p27-organizer.js" in client.get("/organizer").text
     assert "api-client.js" in client.get("/team").text

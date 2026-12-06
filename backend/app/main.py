@@ -75,29 +75,32 @@ def create_app() -> FastAPI:
 
     @app.get("/team", include_in_schema=False)
     async def team_app():
-        return FileResponse(str(team_html)) if team_html.exists() else JSONResponse(
+        return FileResponse(str(team_html), headers={"Cache-Control": "no-store"}) if team_html.exists() else JSONResponse(
             {"code": "not_found", "message": "team frontend not deployed"}, 404)
 
     @app.get("/organizer", include_in_schema=False)
     async def organizer_app():
-        return FileResponse(str(org_html)) if org_html.exists() else JSONResponse(
+        return FileResponse(str(org_html), headers={"Cache-Control": "no-store"}) if org_html.exists() else JSONResponse(
             {"code": "not_found", "message": "organizer frontend not deployed"}, 404)
 
     # Shared integration scripts (no build pipeline; plain static files).
     @app.get("/api-client.js", include_in_schema=False)
     async def api_client_js():
         p = APPS / "api-client.js"
-        return FileResponse(str(p), media_type="application/javascript")
+        return FileResponse(str(p), media_type="application/javascript",
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/p27-team.js", include_in_schema=False)
     async def p27_team_js():
         p = APPS / "team-frontend" / "p27-team.js"
-        return FileResponse(str(p), media_type="application/javascript")
+        return FileResponse(str(p), media_type="application/javascript",
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/p27-organizer.js", include_in_schema=False)
     async def p27_organizer_js():
         p = APPS / "organizer-frontend" / "p27-organizer.js"
-        return FileResponse(str(p), media_type="application/javascript")
+        return FileResponse(str(p), media_type="application/javascript",
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/rkmveri-map.png", include_in_schema=False)
     async def rkmveri_map_png():
