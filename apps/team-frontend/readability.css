@@ -1,7 +1,19 @@
 /* Legibility layer: retain the mission HUD while making phone use comfortable. */
 body { font-family: 'Space Grotesk', sans-serif; }
 body > main { max-width: 460px; }
+#team-content-scroll {
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #2baebe #071923;
+}
+#team-content-scroll::-webkit-scrollbar { width: 4px; }
+#team-content-scroll::-webkit-scrollbar-thumb { background: #2baebe; }
 .screen-panel { line-height: 1.55; }
+/* Revealed clues add height. Keep the riddle card intact and let the outer
+   content viewport scroll instead of shrinking/clipping its first card. */
+#screen-3 { flex: 0 0 auto; min-height: 100%; }
+#screen-3 > * { flex-shrink: 0; }
 .screen-panel .text-\[9px\], .screen-panel .text-\[10px\],
 .screen-panel .text-\[11px\] { font-size: 12px; line-height: 1.5; letter-spacing: .045em; }
 .screen-panel .text-\[8px\] { font-size: 11px; line-height: 1.5; }

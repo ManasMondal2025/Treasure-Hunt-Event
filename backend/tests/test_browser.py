@@ -351,6 +351,50 @@ def test_browser_clue_penalty(shot):
     expect(page.locator("#verify-awarded-marks")).to_contain_text("18", timeout=15000)
 
 
+def test_mobile_revealed_clues_scroll_without_clipping_riddle(ctx_factory, live):
+    ctx, errors = ctx_factory(viewport={"width": 360, "height": 740})
+    page = ctx.new_page()
+    team_login(page, "TH-04")
+    scan_token(page, live["tokens"]["TH-04-R1"])
+    page.click("#verify-proceed-btn")
+    page.wait_for_selector("#screen-3:not(.hidden)", timeout=15000)
+    for n in (1, 2):
+        page.click(f"#clue-btn-{n}")
+        page.wait_for_selector("#clue-confirm-modal:not(.hidden)")
+        with page.expect_response("**/api/v1/team/clues/reveal") as response:
+            page.click("#clue-confirm-proceed-btn")
+        assert response.value.status == 200, response.value.text()
+    expect(page.locator("#revealed-clue-content")).to_contain_text("CLUE 02")
+
+    metrics = page.evaluate("""() => {
+        const view = document.querySelector('#screen-3').parentElement;
+        const card = document.querySelector('#screen-3 > .hud-panel');
+        const text = document.querySelector('#screen-riddle-text');
+        view.scrollTop = 0;
+        return {viewHeight: view.clientHeight, contentHeight: view.scrollHeight,
+                cardHeight: card.clientHeight, cardContentHeight: card.scrollHeight,
+                riddleBottom: text.getBoundingClientRect().bottom,
+                viewBottom: view.getBoundingClientRect().bottom,
+                overflowY: getComputedStyle(view).overflowY,
+                scrollbarWidth: getComputedStyle(view).scrollbarWidth};
+    }""")
+    assert metrics["contentHeight"] > metrics["viewHeight"] + 50, metrics
+    assert metrics["cardContentHeight"] <= metrics["cardHeight"] + 4, metrics
+    assert metrics["riddleBottom"] <= metrics["viewBottom"] + 1, metrics
+    assert metrics["overflowY"] == "auto" and metrics["scrollbarWidth"] != "none", metrics
+    box = page.locator("#team-content-scroll").bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.wheel(0, 350)
+    page.wait_for_function("document.querySelector('#team-content-scroll').scrollTop > 0")
+    page.evaluate("document.querySelector('#screen-3').parentElement.scrollTop = 9999")
+    bottom = page.evaluate("""() => ({
+        button: document.querySelector('#screen-3 button[onclick="goToScreen(4)"]').getBoundingClientRect().bottom,
+        view: document.querySelector('#screen-3').parentElement.getBoundingClientRect().bottom
+    })""")
+    assert bottom["button"] <= bottom["view"] + 1, bottom
+    assert not [e for e in errors if "pageerror" in e]
+
+
 def test_browser_clue_order_after_cookie_only_recovery(shot):
     page, errors, live = shot
     team_login(page, "TH-07")
