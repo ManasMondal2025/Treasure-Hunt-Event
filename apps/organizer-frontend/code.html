@@ -539,6 +539,7 @@
 <div class="flex items-center gap-2">
 <input class="bg-hud-deep border border-hud-cyan/40 px-3 py-1.5 text-xs font-mono text-hud-brightCyan rounded placeholder-hud-muted/50 focus:outline-none focus:border-hud-cyan" id="teamSearchInput" onkeyup="filterTeams()" placeholder="Filter Squad ID..." type="text">
 <select class="bg-hud-deep border border-hud-cyan/40 px-2 py-1.5 text-xs font-mono text-hud-brightCyan rounded focus:outline-none focus:border-hud-cyan" id="teamSelector" onchange="if(this.value)selectTeam(this.value)" title="Team selector"></select>
+<button class="hidden px-3 py-1.5 bg-hud-cyan/15 border border-hud-cyan text-hud-brightCyan text-xs font-mono font-bold hover:bg-hud-cyan hover:text-black transition" id="team-access-button" onclick="MC_openTeamAccess()">TEAM ACCESS</button>
 <button class="px-3 py-1.5 bg-hud-cyan/15 border border-hud-cyan text-hud-brightCyan text-xs font-mono font-bold hover:bg-hud-cyan hover:text-black transition" onclick="showToast('Roster data refreshed from telemetry hub.')">SYNC</button>
 </div>
 </div>
@@ -1324,6 +1325,15 @@
 </div>
 </div>
 <!-- END: Organiser Editor Modal -->
+<div class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4" id="team-access-modal" role="dialog" aria-modal="true" aria-labelledby="team-access-title">
+<div class="hud-box bg-hud-surface border border-hud-cyan p-5 max-w-lg w-full max-h-[88vh] overflow-y-auto space-y-4 shadow-[0_0_30px_rgba(0,229,255,0.4)]">
+<div class="flex items-center justify-between border-b border-hud-borderCyan pb-2"><h2 class="font-display font-bold text-hud-brightCyan" id="team-access-title">TEAM ACCESS</h2><button class="text-hud-muted hover:text-white" onclick="MC_closeTeamAccess()" aria-label="Close">✕</button></div>
+<p class="text-xs text-hud-muted">Up to two devices can be signed in: primary and emergency. Device details identify a browser connection, not a person.</p>
+<div class="flex items-center gap-2"><select id="team-access-select" class="flex-1 min-w-0 bg-hud-deep border border-hud-borderCyan text-white p-2 text-xs" onchange="MC_refreshTeamAccess()"></select><button class="border border-hud-cyan text-hud-cyan px-3 py-2 text-xs" onclick="MC_refreshTeamAccess()">Refresh</button></div>
+<div id="team-access-status" class="text-xs text-hud-brightCyan" aria-live="polite"></div>
+<div id="team-access-sessions" class="space-y-2 text-xs"></div>
+<div class="border-t border-hud-borderCyan pt-4 space-y-2"><h3 class="text-hud-amber font-bold text-sm">Change team PIN</h3><p class="text-xs text-hud-muted">Generates a new 10-character PIN. This signs out every device for this team immediately. Share the new PIN privately.</p><label class="block text-xs text-hud-muted" for="team-access-reason">Reason</label><input id="team-access-reason" maxlength="500" class="w-full bg-hud-deep border border-hud-borderCyan text-white p-2 text-xs" placeholder="For example: lost phone"/><button class="border border-hud-amber text-hud-amber px-3 py-2 text-xs font-bold" onclick="MC_rotateTeamPin()">Generate new PIN and sign out all</button><div id="team-access-new-pin" class="hidden border border-hud-amber p-3 text-sm text-hud-amber" aria-live="polite"></div></div>
+</div></div>
 <!-- BEGIN: Dev-mode banner (explicit simulated-data indicator) -->
 <div class="hidden px-4 py-1.5 bg-hud-amber/15 border-b border-hud-amber/50 text-[11px] font-mono text-hud-amber tracking-wider" id="mc-dev-banner">DEV MODE // SIMULATED GPS + FIXTURE DATA — NOT LIVE TRACKING</div>
 <!-- END: Dev-mode banner -->
@@ -1808,6 +1818,7 @@ function renderTeamsTable(){
       '<td class="py-3 px-3 font-bold text-hud-brightCyan">'+s+' / '+MC.state.config.totalPoints+' pts</td>'+
       '<td class="py-3 px-3 text-right space-x-1.5"><button class="px-2 py-1 bg-hud-panel border border-hud-borderCyan hover:border-hud-cyan text-[10px]" onclick="MC_openScoreAdjust(\''+id+'\')">SCORE ±</button>'+
       '<button class="px-2 py-1 bg-hud-panel border border-hud-cyan text-hud-cyan text-[10px]" onclick="MC_openManualVerify(\''+id+'\')">VERIFY…</button>'+
+      '<button class="hidden mc-team-access-row px-2 py-1 bg-hud-panel border border-hud-amber text-hud-amber text-[10px]" onclick="MC_openTeamAccess(\''+id+'\')">ACCESS</button>'+
       '<button class="px-2 py-1 bg-hud-cyan/20 border border-hud-cyan text-hud-brightCyan text-[10px]" onclick="selectTeam(\''+id+'\')">Locate</button></td>';
     tb.appendChild(tr);
   });

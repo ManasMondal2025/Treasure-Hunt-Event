@@ -107,6 +107,7 @@
       return s;
     }).catch(function (e) {
       if (e && e.code === 'auth') {
+        api.clearSession();
         T.pendingScan = null;
         pauseGps();
         T.gpsEnabled = false;
@@ -181,6 +182,11 @@
     if (T.clockTimer) { clearInterval(T.clockTimer); T.clockTimer = null; }
     if (T.pollTimer) { clearInterval(T.pollTimer); T.pollTimer = null; }
     function poll() {
+      // A commander can remove a lost/unwanted device or rotate its team PIN.
+      // Check the session while this screen is open so access disappears promptly.
+      api.req('GET', '/api/v1/auth/team/me').catch(function (e) {
+        if (e && e.code === 'auth') sync().catch(function () {});
+      });
       api.req('GET', '/api/v1/event/state').then(function (st) {
         var rem = st.remaining_seconds;
         setServerClock(rem, st.status);
@@ -206,8 +212,7 @@
     paintMissionClock();
     T.clockTimer = setInterval(paintMissionClock, 1000);
     poll();
-    // 60 s interval (was 30 s): halves server polling load and radio wakeups.
-    T.pollTimer = setInterval(poll, T.serverRemaining.status === 'scheduled' ? 5000 : 60000);
+    T.pollTimer = setInterval(poll, T.serverRemaining.status === 'scheduled' ? 5000 : 15000);
     T._pollFn = poll; // stored for visibility-resume re-sync below
   };
 
@@ -264,7 +269,7 @@
           T.clockTimer = setInterval(paintMissionClock, 1000);
         }
         // Restart network poll timers.
-        if (!T.pollTimer && T._pollFn) T.pollTimer = setInterval(T._pollFn, 60000);
+        if (!T.pollTimer && T._pollFn) T.pollTimer = setInterval(T._pollFn, 15000);
         startPolling();
       }
     }

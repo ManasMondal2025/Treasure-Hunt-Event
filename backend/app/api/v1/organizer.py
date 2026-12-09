@@ -6,10 +6,10 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ...core.security import as_aware, decrypt_qr_token, encrypt_qr_token, gen_qr_token, hash_qr_token, utcnow
+from ...core.security import as_aware, decrypt_qr_token, encrypt_qr_token, gen_pin, gen_qr_token, hash_pin, hash_qr_token, utcnow
 from ...models import (
     Announcement, AuditLog, Checkpoint, CheckpointCompletion, OutboxEvent, PuzzleClue,
-    QrToken, RiddleTemplate, ScoreLedger, Team, TeamLocation, TeamProgress, TeamPuzzle,
+    QrToken, RiddleTemplate, ScoreLedger, Team, TeamLocation, TeamProgress, TeamPuzzle, TeamSession,
 )
 from ...schemas import (
     AnnounceIn, CheckpointCreate, CheckpointPut, CluePut, EventConfigPut, EventCtlIn,
@@ -126,6 +126,61 @@ def team_detail(team_id: str, db: Session = Depends(get_db), org=Depends(reader)
             "verified_checkpoint_ids": verified_ids,
             "puzzles": puzzles,
             "gps": _gps_payload(loc)}
+
+
+@router.get("/organizer/teams/{team_id}/sessions")
+def team_sessions(team_id: str, db: Session = Depends(get_db), org=Depends(commander)):
+    t = db.get(Team, team_id.upper())
+    if t is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "no such team"})
+    rows = db.query(TeamSession).filter(
+        TeamSession.team_id == t.id, TeamSession.revoked.is_(False),
+        TeamSession.expires_at > utcnow()).order_by(TeamSession.created_at, TeamSession.id).all()
+    return {"team_id": t.id, "active_count": len(rows), "limit": 2,
+            "items": [{"id": s.id, "slot": "Primary" if n == 0 else "Emergency" if n == 1 else "Extra",
+                       "created_at": as_aware(s.created_at).isoformat(),
+                       "expires_at": as_aware(s.expires_at).isoformat(),
+                       "login_ip": s.login_ip, "user_agent": s.user_agent}
+                      for n, s in enumerate(rows)]}
+
+
+@router.post("/organizer/teams/{team_id}/sessions/{session_id}/revoke")
+def revoke_team_session(team_id: str, session_id: int, body: TeamLockIn,
+                        db: Session = Depends(get_db), org=Depends(commander)):
+    t = db.query(Team).filter(Team.id == team_id.upper()).with_for_update().one_or_none()
+    if t is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "no such team"})
+    s = db.query(TeamSession).filter(TeamSession.id == session_id,
+                                     TeamSession.team_id == t.id).one_or_none()
+    if s is None or s.revoked or as_aware(s.expires_at) <= utcnow():
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "no active session"})
+    s.revoked = True
+    db.add(AuditLog(actor_type="organizer", actor_id=org.id, action="TEAM_SESSION_REVOKE",
+                    detail=f"{t.id} session {s.id}: {body.reason}", created_at=utcnow()))
+    db.add(OutboxEvent(kind="team.session.revoked", payload={"team_id": t.id, "session_id": s.id},
+                       created_at=utcnow()))
+    db.commit()
+    return {"ok": True, "team_id": t.id, "session_id": s.id}
+
+
+@router.post("/organizer/teams/{team_id}/pin/rotate")
+def rotate_team_pin(team_id: str, body: TeamLockIn,
+                    db: Session = Depends(get_db), org=Depends(commander)):
+    t = db.query(Team).filter(Team.id == team_id.upper()).with_for_update().one_or_none()
+    if t is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "no such team"})
+    pin = gen_pin(10)
+    t.pin_hash = hash_pin(pin)
+    t.failed_attempts = 0
+    t.locked_until = None
+    db.query(TeamSession).filter(TeamSession.team_id == t.id,
+                                 TeamSession.revoked.is_(False)).update({"revoked": True})
+    db.add(AuditLog(actor_type="organizer", actor_id=org.id, action="TEAM_PIN_ROTATE",
+                    detail=f"{t.id}: {body.reason}; all sessions revoked", created_at=utcnow()))
+    db.add(OutboxEvent(kind="team.pin.rotated", payload={"team_id": t.id},
+                       created_at=utcnow()))
+    db.commit()
+    return {"ok": True, "team_id": t.id, "new_pin": pin, "sessions_revoked": True}
 
 
 @router.get("/organizer/audit")

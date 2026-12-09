@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import socket
+import sqlite3
 import tempfile
 import time
 import urllib.request
@@ -129,6 +130,10 @@ def live():
 @pytest.fixture()
 def ctx_factory(live, request):
     from playwright.sync_api import sync_playwright
+    # Browser cases share a fixture database, but each case starts with free
+    # login slots. Within a case, closing a tab still leaves its session active.
+    with sqlite3.connect(DB) as connection:
+        connection.execute("UPDATE team_sessions SET revoked = 1")
     if request.node.name != "test_browser_organizer_starts_scheduled_hunt":
         status, _ = _api("POST", "/api/v1/organizer/event/start",
                          {"reason": "browser tests"}, token=live["org_token"])
@@ -317,6 +322,41 @@ def test_browser_team_login(shot):
     team_login(page, "TH-05")
     expect(page.locator("#mission-clock")).to_have_text(re.compile(r"^01:5\d:\d\d$"))
     assert not [e for e in errors if "pageerror" in e]
+
+
+def test_browser_team_access_revoke_and_rotate(shot):
+    page, errors, live = shot
+    org_login(page)
+    phone_context = page.context.browser.new_context(viewport={"width": 390, "height": 800})
+    phone = phone_context.new_page()
+    team_login(phone, "TH-08")
+    first = {"session_token": phone.evaluate("window.P27T.api.token")}
+    second_status, second = _api("POST", "/api/v1/auth/team/login",
+                                 {"team_id": "TH-08", "pin": TEAM_PIN})
+    assert second_status == 200
+    page.click("#nav-teams")
+    page.click("#team-access-button")
+    page.select_option("#team-access-select", "TH-08")
+    expect(page.locator("#team-access-status")).to_have_text("2 / 2 active devices")
+    page.fill("#team-access-reason", "browser rehearsal")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#team-access-sessions button").nth(0).click()
+    expect(page.locator("#team-access-status")).to_have_text("1 / 2 active devices")
+    assert _api("GET", "/api/v1/auth/team/me", token=first["session_token"])[0] == 401
+    assert _api("GET", "/api/v1/auth/team/me", token=second["session_token"])[0] == 200
+    expect(phone.locator("#screen-1")).to_be_visible(timeout=22000)
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_text("Generate new PIN and sign out all").click()
+    expect(page.locator("#team-access-new-pin")).to_be_visible()
+    new_pin = re.search(r"New PIN for TH-08: ([A-Z0-9]+)",
+                        page.locator("#team-access-new-pin").inner_text()).group(1)
+    assert _api("GET", "/api/v1/auth/team/me", token=second["session_token"])[0] == 401
+    assert _api("POST", "/api/v1/auth/team/login",
+                {"team_id": "TH-08", "pin": TEAM_PIN})[0] == 401
+    assert _api("POST", "/api/v1/auth/team/login",
+                {"team_id": "TH-08", "pin": new_pin})[0] == 200
+    assert not [e for e in errors if "pageerror" in e]
+    phone_context.close()
 
 
 def test_browser_full_journey_r1_to_r5(shot):

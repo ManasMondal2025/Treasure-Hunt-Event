@@ -40,6 +40,7 @@ def test_checkpoint_names_hidden_until_each_verification(client):
         r = client.post("/api/v1/team/checkpoints/verify", json={"token": token}, headers=h)
         assert r.status_code == 200, r.text
         # A new login restores verified names, without exposing the next answer.
+        assert client.post("/api/v1/auth/team/logout", headers=h).status_code == 200
         h = login_team(client, "TH-08", PIN)
         after = client.get("/api/v1/team/state", headers=h).json()
         assert after["puzzles"][seq - 1]["checkpoint"]["name"] in names

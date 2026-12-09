@@ -52,7 +52,7 @@ settings.RATE_VERIFY = 100000
 settings.RATE_CLUE = 100000
 from app.core.security import hash_pin  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Organizer, Team  # noqa: E402
+from app.models import Organizer, Team, TeamSession  # noqa: E402
 from app.core.db import SessionLocal  # noqa: E402
 
 
@@ -70,6 +70,7 @@ def set_pin(team_id: str, pin: str):
         t.failed_attempts = 0
         t.locked_until = None
         t.status = "active"
+        db.query(TeamSession).filter(TeamSession.team_id == team_id).update({"revoked": True})
         db.commit()
     finally:
         db.close()

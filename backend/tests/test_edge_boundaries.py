@@ -179,7 +179,8 @@ def test_generated_journeys_preserve_score_progress_and_uniqueness(client, scena
         seq = next((n for n in range(1, 6) if n not in solved), 6)
         action = rng.choice(["scan", "clue", "bad", "future", "repeat"])
         if action == "clue":
-            n = rng.randint(1, 3)
+            # Clues must be requested in order; repeats of already seen clues are valid.
+            n = rng.randint(1, min(3, len(revealed.get(seq, {})) + 1))
             r = client.post("/api/v1/team/clues/reveal", json={"seq": min(seq, 5), "n": n}, headers=team)
             if seq <= 5:
                 assert r.status_code == 200

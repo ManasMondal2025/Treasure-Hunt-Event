@@ -24,6 +24,84 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function accessVisibility() {
+    var allowed = O.role === 'commander';
+    var button = document.getElementById('team-access-button');
+    if (button) button.classList.toggle('hidden', !allowed);
+    document.querySelectorAll('.mc-team-access-row').forEach(function (b) {
+      b.classList.toggle('hidden', !allowed);
+    });
+  }
+
+  window.MC_closeTeamAccess = function () {
+    document.getElementById('team-access-modal').classList.add('hidden');
+    var pin = document.getElementById('team-access-new-pin');
+    pin.textContent = '';
+    pin.classList.add('hidden');
+    document.getElementById('team-access-reason').value = '';
+  };
+  window.MC_openTeamAccess = function (teamId) {
+    if (O.role !== 'commander') { toast('Commander access required.', 'rose'); return; }
+    var sel = document.getElementById('team-access-select');
+    sel.innerHTML = MC.TEAM_IDS.map(function (id) {
+      return '<option value="' + esc(id) + '">' + esc(id + ' — ' + MC.state.teams[id].name) + '</option>';
+    }).join('');
+    sel.value = teamId || MC.selectedTeam;
+    document.getElementById('team-access-modal').classList.remove('hidden');
+    MC_refreshTeamAccess();
+  };
+  window.MC_refreshTeamAccess = function () {
+    var id = document.getElementById('team-access-select').value;
+    var status = document.getElementById('team-access-status');
+    var list = document.getElementById('team-access-sessions');
+    var pin = document.getElementById('team-access-new-pin');
+    pin.textContent = '';
+    pin.classList.add('hidden');
+    status.textContent = 'Loading active devices…';
+    list.innerHTML = '';
+    return api.req('GET', '/api/v1/organizer/teams/' + encodeURIComponent(id) + '/sessions').then(function (res) {
+      if (document.getElementById('team-access-select').value !== id) return;
+      status.textContent = res.active_count + ' / ' + res.limit + ' active devices';
+      if (!res.items.length) { list.textContent = 'No device is signed in.'; return; }
+      res.items.forEach(function (s) {
+        var row = document.createElement('div');
+        row.className = 'border border-hud-borderCyan bg-hud-deep p-3 space-y-1';
+        row.innerHTML = '<div class="text-hud-brightCyan font-bold">' + esc(s.slot) + ' device · Session #' + s.id + '</div>' +
+          '<div class="text-hud-muted">Signed in: ' + esc(new Date(s.created_at).toLocaleString()) + '</div>' +
+          '<div class="text-hud-muted break-all">IP: ' + esc(s.login_ip || 'Unknown (signed in before update)') + '</div>' +
+          '<div class="text-hud-muted break-all">Browser: ' + esc(s.user_agent || 'Unknown (signed in before update)') + '</div>' +
+          '<button type="button" class="border border-hud-danger text-hud-danger px-3 py-1 mt-2">Remove this device</button>';
+        row.querySelector('button').addEventListener('click', function () { MC_revokeTeamSession(id, s.id); });
+        list.appendChild(row);
+      });
+    }).catch(function (e) { status.textContent = (e && e.message) || 'Could not load devices.'; });
+  };
+  window.MC_revokeTeamSession = function (id, sessionId) {
+    var reason = document.getElementById('team-access-reason').value.trim();
+    if (reason.length < 3) { toast('Enter a reason of at least 3 characters.', 'rose'); return; }
+    if (!window.confirm('Remove session #' + sessionId + ' for ' + id + '? This device will lose access immediately.')) return;
+    api.req('POST', '/api/v1/organizer/teams/' + encodeURIComponent(id) + '/sessions/' + sessionId + '/revoke',
+      { body: { reason: reason }, idem: false }).then(function () {
+      toast('Device removed. One login slot is now free.', 'cyan');
+      MC_refreshTeamAccess();
+    }).catch(function (e) { toast((e && e.message) || 'Could not remove device.', 'rose'); });
+  };
+  window.MC_rotateTeamPin = function () {
+    var id = document.getElementById('team-access-select').value;
+    var reason = document.getElementById('team-access-reason').value.trim();
+    if (reason.length < 3) { toast('Enter a reason of at least 3 characters.', 'rose'); return; }
+    if (!window.confirm('Generate a new PIN for ' + id + '? All its devices will be signed out.')) return;
+    api.req('POST', '/api/v1/organizer/teams/' + encodeURIComponent(id) + '/pin/rotate',
+      { body: { reason: reason }, idem: false }).then(function (res) {
+      var pin = document.getElementById('team-access-new-pin');
+      pin.textContent = 'New PIN for ' + id + ': ' + res.new_pin + ' — copy it now; it will not be shown again.';
+      pin.classList.remove('hidden');
+      document.getElementById('team-access-status').textContent = '0 / 2 active devices';
+      document.getElementById('team-access-sessions').textContent = 'All previous devices were signed out.';
+      toast('PIN changed on server. Share it privately.', 'amber');
+    }).catch(function (e) { toast((e && e.message) || 'Could not change PIN.', 'rose'); });
+  };
+
   function updateGps(id, report) {
     var team = MC.state.teams[id];
     if (!team || !report) return false;
@@ -176,7 +254,7 @@
           O.online = true;
           offlineBanner(false);
           syncLabel('SYNCED ' + new Date().toTimeString().split(' ')[0], false);
-          try { MC.renderAll(); MC.renderTeamLocations(); } catch (e) {}
+          try { MC.renderAll(); MC.renderTeamLocations(); accessVisibility(); } catch (e) {}
         });
       });
     }).catch(function (e) {
@@ -195,6 +273,10 @@
 
   /* ---------- login gate ---------- */
   function showLogin() {
+    O.role = null;
+    accessVisibility();
+    var accessModal = document.getElementById('team-access-modal');
+    if (accessModal) MC_closeTeamAccess();
     MC.TEAM_IDS.forEach(function (id) {
       MC.state.teams[id].gps = null;
     });
@@ -246,6 +328,7 @@
     }).then(function (res) {
       api.setSession(res.session_token, res.csrf_token);
       O.role = res.role;
+      accessVisibility();
       document.getElementById('mc-org-pw').value = '';
       document.getElementById('mc-login-overlay').classList.add('hidden');
       toast('AUTHENTICATED // ' + res.role.toUpperCase(), 'cyan');

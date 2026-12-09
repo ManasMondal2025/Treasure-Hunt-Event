@@ -1,7 +1,7 @@
 """Login/logout/me for teams + organisers. Generic failures, lockout, audit."""
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from ...core.config import DEFAULT_ORGANIZER_PASSWORD, settings
@@ -29,12 +29,13 @@ def team_login(body: TeamLoginIn, request: Request, response: Response,
                db: Session = Depends(get_db)):
     check_rate(f"login:{request.client.host if request.client else '?'}", settings.RATE_LOGIN)
     from ...services.engine import _retry_tx
-    return _retry_tx(db, lambda: _team_login_once(body, response, db))
+    return _retry_tx(db, lambda: _team_login_once(body, request, response, db))
 
 
-def _team_login_once(body: TeamLoginIn, response: Response, db: Session):
+def _team_login_once(body: TeamLoginIn, request: Request, response: Response, db: Session):
     team_id = body.team_id.strip().upper()
-    team = db.get(Team, team_id)
+    # Serialize concurrent logins and PIN rotations for the same team.
+    team = db.query(Team).filter(Team.id == team_id).with_for_update().one_or_none()
     if team is None or team.status == "disabled":
         return _fail(response, db, None, team_id)
     if team.locked_until and as_aware(team.locked_until) > utcnow():
@@ -49,12 +50,29 @@ def _team_login_once(body: TeamLoginIn, response: Response, db: Session):
         return _fail(response, db, team, team_id)
     team.failed_attempts = 0
     team.locked_until = None
+    # Re-entering the PIN on the same browser should not consume the backup slot.
+    existing_raw = request.cookies.get("p27_team")
+    existing = _valid_session(db, TeamSession, existing_raw)
+    if existing is not None and existing.team_id == team.id:
+        db.commit()
+        return LoginOut(csrf_token=existing.csrf_token, role="team", session_token=existing_raw)
+    active_count = db.query(TeamSession).filter(
+        TeamSession.team_id == team.id, TeamSession.revoked.is_(False),
+        TeamSession.expires_at > utcnow()).count()
+    if active_count >= 2:
+        db.add(AuditLog(actor_type="team", actor_id=team.id, action="LOGIN_LIMIT",
+                        detail="two active sessions", created_at=utcnow()))
+        db.commit()
+        raise HTTPException(status_code=409, detail={
+            "code": "conflict", "message": "Two devices are already signed in. Ask the organizer to remove one."})
     raw = new_session_token()
     csrf = new_session_token()[:32]
     ttl = settings.TEAM_TOKEN_TTL_SECONDS
     db.add(TeamSession(team_id=team.id, token_hash=hash_token(raw), csrf_token=csrf,
                        expires_at=utcnow() + timedelta(seconds=ttl),
-                       revoked=False, created_at=utcnow()))
+                       revoked=False, created_at=utcnow(),
+                       login_ip=(request.client.host or "")[:45] if request.client else None,
+                       user_agent=request.headers.get("user-agent", "")[:255]))
     db.add(AuditLog(actor_type="team", actor_id=team.id, action="LOGIN",
                     detail="team session created", created_at=utcnow()))
     db.commit()
