@@ -350,6 +350,7 @@ def test_browser_team_access_revoke_and_rotate(shot):
     expect(page.locator("#team-access-new-pin")).to_be_visible()
     new_pin = re.search(r"New PIN for TH-08: ([A-Z0-9]+)",
                         page.locator("#team-access-new-pin").inner_text()).group(1)
+    assert len(new_pin) == 6
     assert _api("GET", "/api/v1/auth/team/me", token=second["session_token"])[0] == 401
     assert _api("POST", "/api/v1/auth/team/login",
                 {"team_id": "TH-08", "pin": TEAM_PIN})[0] == 401

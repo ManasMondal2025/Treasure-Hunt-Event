@@ -41,7 +41,7 @@ def test_team_access_limit_revoke_and_pin_rotation(client):
     assert changed.status_code == 200
     assert changed.headers["Cache-Control"] == "no-store"
     new_pin = changed.json()["new_pin"]
-    assert len(new_pin) == 10 and new_pin.isalnum() and new_pin == new_pin.upper()
+    assert len(new_pin) == 6 and new_pin.isalnum() and new_pin == new_pin.upper()
     assert client.get("/api/v1/auth/team/me", headers=first_h).status_code == 401
     assert _login(client, "OriginalPin!", "Old-PIN-Phone").status_code == 401
     assert _login(client, new_pin, "New-PIN-Phone").status_code == 200

@@ -169,7 +169,7 @@ def rotate_team_pin(team_id: str, body: TeamLockIn,
     t = db.query(Team).filter(Team.id == team_id.upper()).with_for_update().one_or_none()
     if t is None:
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "no such team"})
-    pin = gen_pin(10)
+    pin = gen_pin(6)
     t.pin_hash = hash_pin(pin)
     t.failed_attempts = 0
     t.locked_until = None
