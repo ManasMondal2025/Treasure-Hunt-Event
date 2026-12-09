@@ -39,6 +39,7 @@ def test_team_access_limit_revoke_and_pin_rotation(client):
     changed = client.post("/api/v1/organizer/teams/TH-01/pin/rotate",
                           json={"reason": "credential exposed"}, headers=org)
     assert changed.status_code == 200
+    assert changed.headers["Cache-Control"] == "no-store"
     new_pin = changed.json()["new_pin"]
     assert len(new_pin) == 10 and new_pin.isalnum() and new_pin == new_pin.upper()
     assert client.get("/api/v1/auth/team/me", headers=first_h).status_code == 401

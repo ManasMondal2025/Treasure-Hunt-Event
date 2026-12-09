@@ -1,7 +1,7 @@
 """Organiser dashboard, config CRUD, QR ops, overrides, event control, export."""
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -165,7 +165,7 @@ def revoke_team_session(team_id: str, session_id: int, body: TeamLockIn,
 
 @router.post("/organizer/teams/{team_id}/pin/rotate")
 def rotate_team_pin(team_id: str, body: TeamLockIn,
-                    db: Session = Depends(get_db), org=Depends(commander)):
+                    response: Response, db: Session = Depends(get_db), org=Depends(commander)):
     t = db.query(Team).filter(Team.id == team_id.upper()).with_for_update().one_or_none()
     if t is None:
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "no such team"})
@@ -180,6 +180,7 @@ def rotate_team_pin(team_id: str, body: TeamLockIn,
     db.add(OutboxEvent(kind="team.pin.rotated", payload={"team_id": t.id},
                        created_at=utcnow()))
     db.commit()
+    response.headers["Cache-Control"] = "no-store"
     return {"ok": True, "team_id": t.id, "new_pin": pin, "sessions_revoked": True}
 
 
