@@ -41,5 +41,7 @@ Use your laptop browser to open [Google Cloud VM instances](https://console.clou
    ```
 
 4. Copy the URL printed in step 3 to your laptop or phones. Add `/organizer` for Mission Control or `/team` for participants. Click **Resume** in Mission Control when ready.
+5. https://34-14-204-164.sslip.io/organizer
+6. https://34-14-204-164.sslip.io/team
 
 **Remember:** Pause the hunt before stopping the VM. Stopping the VM does not pause an unpaused game timer. The VM's disk and team progress remain, but disk storage can still use trial credit while the VM is stopped. The temporary public IP can change after a stop/start, so the old website link may stop working. [Google Cloud stop/start guidance](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance)
